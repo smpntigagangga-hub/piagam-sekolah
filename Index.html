@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Piagam Sekolah F4 — Supabase Cloud</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts untuk Desain Piagam Modern & Klasik -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f1f5f9;
+    }
+
+    /* Font Piagam */
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .font-playfair { font-family: 'Playfair Display', serif; }
+    .font-montserrat { font-family: 'Montserrat', sans-serif; }
+
+    /* Dimensi Kertas F4 Standar Indonesia: 215mm x 330mm */
+    .f4-landscape {
+      width: 330mm;
+      height: 215mm;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .f4-portrait {
+      width: 215mm;
+      height: 330mm;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    /* Skala Preview di Layar */
+    .preview-scale-wrapper {
+      transform-origin: top center;
+    }
+
+    /* Aturan Cetak F4 Presisi */
+    @media print {
+      body {
+        background: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .print-page-break {
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none !important;
+        margin: 0 !important;
+        transform: none !important;
+      }
+      .print-page-break:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- KONFIGURASI SUPABASE & ADMIN (ISI BAGIAN INI DENGAN DATA SUPABASE ANDA) -->
+  <!-- ===================================================================== -->
+  <script>
+    const SUPABASE_URL = 'https://fgjhalezuulxedjvgphc.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_JLEN91v1tPCpdZFvkwfetw_fhlYdhST';
+    const ADMIN_PASSWORD = 'admin123'; // Silakan ganti password admin di sini
+  </script>
+
+  <!-- AREA CETAK KHUSUS (Hanya muncul saat Print / Ctrl+P) -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- APLIKASI UTAMA (Disembunyikan saat Print) -->
+  <div id="app-root" class="no-print min-h-screen flex flex-col">
+    
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center">
+      <div class="bg-white px-6 py-4 rounded-2xl shadow-xl flex items-center gap-3">
+        <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        <span class="font-medium text-slate-700 text-sm" id="loading-text">Menghubungkan ke Supabase...</span>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: HALAMAN LOGIN (WALI KELAS & ADMIN) -->
+    <!-- ========================================== -->
+    <div id="view-login" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+      <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200/20">
+        <div class="bg-indigo-600 p-6 text-white text-center relative overflow-hidden">
+          <div class="w-12 h-12 bg-white/15 rounded-xl flex items-center justify-center mx-auto mb-3 backdrop-blur-xs">
+            <i data-lucide="award" class="w-7 h-7 text-amber-300"></i>
+          </div>
+          <h1 class="text-xl font-bold tracking-tight" id="login-school-title">E-Piagam Penghargaan F4</h1>
+          <p class="text-indigo-100 text-xs mt-1">Sistem Input Nilai & Cetak Piagam Otomatis</p>
+          <div id="db-status-badge" class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-800/80 text-indigo-100">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Mengecek Koneksi Cloud...
+          </div>
+        </div>
+
+        <!-- Tab Pilih Peran -->
+        <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+          <button type="button" onclick="switchLoginRole('walikelas')" id="tab-role-walikelas" class="py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white transition">
+            Masuk Wali Kelas
+          </button>
+          <button type="button" onclick="switchLoginRole('admin')" id="tab-role-admin" class="py-3 text-sm font-semibold text-slate-500 hover:text-slate-700 transition">
+            Masuk Admin
+          </button>
+        </div>
+
+        <!-- Form Wali Kelas -->
+        <form id="form-login-walikelas" onsubmit="handleWaliLogin(event)" class="p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Lengkap Wali Kelas</label>
+            <input type="text" id="wali-nama" required placeholder="Contoh: Ni Wayan Sari, S.Pd." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">NIP / NUPTK</label>
+            <input type="text" id="wali-nip" required placeholder="Contoh: 19880514 201503 2 001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pilih Kelas yang Diampu</label>
+            <select id="wali-kelas-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+              <option value="">-- Memuat Daftar Kelas --</option>
+            </select>
+            <p class="text-[11px] text-slate-500 mt-1">Daftar kelas diatur oleh Admin. Kelas yang sudah dikunci tidak dapat diubah tanpa izin Admin.</p>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2 text-sm">
+            <span>Lanjut ke Form Nilai 10 Besar</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <!-- Form Admin -->
+        <form id="form-login-admin" onsubmit="handleAdminLogin(event)" class="p-6 space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password Administrator</label>
+            <input type="password" id="admin-pass-input" required placeholder="Masukkan password admin..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+            <p class="text-[11px] text-slate-400 mt-1.5">Default password awal: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">admin123</code></p>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+            <span>Masuk Dashboard Admin</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: DASHBOARD WALI KELAS               -->
+    <!-- ========================================== -->
+    <div id="view-walikelas" class="hidden flex-1 flex flex-col">
+      <!-- Navbar -->
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-bold text-sm" id="wk-badge-kelas">7A</div>
+            <div>
+              <h2 class="font-bold text-slate-800 text-sm" id="wk-header-nama">Nama Wali Kelas</h2>
+              <p class="text-xs text-slate-500" id="wk-header-nip">NIP: -</p>
+            </div>
+          </div>
+          <button onclick="logout()" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+          </button>
+        </div>
+      </header>
+
+      <main class="max-w-5xl mx-auto w-full p-4 md:p-6 space-y-6">
+        <!-- Banner Status Terkunci -->
+        <div id="wk-locked-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+          <i data-lucide="lock" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+          <div>
+            <h3 class="font-bold text-emerald-900 text-sm">Data Kelas Sudah Dikirim & Terkunci</h3>
+            <p class="text-xs text-emerald-700 mt-0.5">Data nilai 10 besar kelas ini sudah masuk ke rekap Admin. Jika ada kesalahan ketik, hubungi Admin untuk membuka kunci input.</p>
+          </div>
+        </div>
+
+        <!-- Form Tabel 10 Besar -->
+        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-800 text-base">Input 10 Besar Peringkat Kelas <span id="wk-title-kelas" class="text-indigo-600"></span></h3>
+              <p class="text-xs text-slate-500 mt-0.5">Masukkan nama lengkap siswa (sesuai ejaan piagam) dan jumlah total nilai rapor.</p>
+            </div>
+            <button type="button" id="btn-sort-wk" onclick="autoSortWaliInputs()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition inline-flex items-center gap-1.5 self-start">
+              <i data-lucide="arrow-down-wide-narrow" class="w-3.5 h-3.5"></i> Urutkan Nilai Tertinggi
+            </button>
+          </div>
+
+          <form id="form-wk-students" onsubmit="submitWaliData(event)">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                    <th class="py-3 px-4 w-20 text-center">Peringkat</th>
+                    <th class="py-3 px-4">Nama Lengkap Siswa (Huruf Kapital / Sesuai Ijazah)</th>
+                    <th class="py-3 px-4 w-44">Jumlah Nilai</th>
+                  </tr>
+                </thead>
+                <tbody id="wk-students-tbody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Diisi otomatis via JS 1..10 -->
+                </tbody>
+              </table>
+            </div>
+
+            <div id="wk-submit-footer" class="p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p class="text-xs text-slate-500">Pastikan ejaan nama & angka nilai sudah benar sebelum mengunci data.</p>
+              <button type="submit" class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2 text-sm">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Kirim & Kunci Data ke Admin</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 3: DASHBOARD ADMINISTRATOR            -->
+    <!-- ========================================== -->
+    <div id="view-admin" class="hidden flex-1 flex flex-col">
+      <!-- Top Navbar Admin -->
+      <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 bg-amber-400 text-slate-900 rounded-lg flex items-center justify-center font-bold">
+              <i data-lucide="award" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="font-bold text-sm leading-tight">Panel Admin E-Piagam F4</h1>
+              <p class="text-[11px] text-slate-400">Manajemen Kelas, Rekap Juara & Cetak</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="loadAllDataFromSupabase(true)" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sinkronkan Data
+            </button>
+            <button onclick="logout()" class="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+            </button>
+          </div>
+        </div>
+
+        <!-- Menu Navigasi Tab Admin -->
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto border-t border-slate-800">
+          <button onclick="switchAdminTab('rekap')" id="admin-tab-rekap" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap flex items-center gap-1.5">
+            <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Rekap Juara Umum & Kelas
+          </button>
+          <button onclick="switchAdminTab('kelas')" id="admin-tab-kelas" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i> Pengaturan Kelas (<span id="count-kelas-badge">0</span>)
+          </button>
+          <button onclick="switchAdminTab('cetak')" id="admin-tab-cetak" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Desain & Cetak Piagam F4
+          </button>
+        </div>
+      </header>
+
+      <main class="max-w-7xl mx-auto w-full p-4 md:p-6 flex-1">
+        
+        <!-- TAB 1: REKAP JUARA UMUM & MONITORING -->
+        <div id="admin-panel-rekap" class="space-y-6">
+          <!-- Statistik Ringkas -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+              <p class="text-xs font-semibold text-slate-500 uppercase">Progres Pengumpulan Kelas</p>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-bold text-slate-800" id="stat-kelas-progress">0 / 0</span>
+                <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full" id="stat-kelas-pct">0%</span>
+              </div>
+              <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+                <div id="stat-kelas-bar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+              <p class="text-xs font-semibold text-slate-500 uppercase">Total Siswa Terdata</p>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-bold text-indigo-600" id="stat-total-siswa">0</span>
+                <span class="text-xs text-slate-400">Siswa 10 Besar</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-3">Otomatis diranking untuk Juara Umum</p>
+            </div>
+
+            <div class="bg-gradient-to-br from-amber-500 to-amber-600 text-white p-4 rounded-2xl shadow-xs flex flex-col justify-between">
+              <div>
+                <p class="text-xs font-bold text-amber-100 uppercase">Siap Cetak Piagam F4</p>
+                <p class="text-sm font-semibold mt-1">10 Juara Umum & 3 Besar per Kelas</p>
+              </div>
+              <button onclick="switchAdminTab('cetak')" class="mt-3 w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Buka Editor & Cetak Piagam
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Tabel 10 Besar Juara Umum Lintas Jenjang -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-amber-50/50">
+                <div>
+                  <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+                    <span>10 Besar Juara Umum (Lintas Jenjang 7, 8, 9)</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">Otomatis diurutkan berdasarkan jumlah nilai tertinggi dari semua kelas.</p>
+                </div>
+                <select id="filter-juara-umum-jenjang" onchange="renderJuaraUmumTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+                  <option value="ALL">Semua Jenjang (7, 8 & 9)</option>
+                  <option value="7">Khusus Jenjang Kelas 7</option>
+                  <option value="8">Khusus Jenjang Kelas 8</option>
+                  <option value="9">Khusus Jenjang Kelas 9</option>
+                </select>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
+                      <th class="py-2.5 px-3 text-center w-14">Rank</th>
+                      <th class="py-2.5 px-3">Nama Siswa</th>
+                      <th class="py-2.5 px-3 text-center w-20">Kelas</th>
+                      <th class="py-2.5 px-3 text-right w-24">Total Nilai</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-juara-umum-tbody" class="divide-y divide-slate-100">
+                    <!-- Diisi JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Status Setoran Wali Kelas -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100">
+                <h3 class="font-bold text-slate-800 text-sm">Status Pengumpulan per Kelas</h3>
+                <p class="text-[11px] text-slate-500">Admin dapat membuka kunci jika wali kelas perlu revisi.</p>
+              </div>
+              <div id="admin-monitoring-list" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
+                <!-- Diisi JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PENGATURAN JUMLAH & NAMA KELAS -->
+        <div id="admin-panel-kelas" class="hidden space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <!-- Form Tambah Kelas -->
+            <div class="md:col-span-5 space-y-4">
+              <!-- Tambah Satuan -->
+              <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
+                  <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-600"></i> Tambah Satu Kelas Baru
+                </h3>
+                <form onsubmit="handleAddSingleClass(event)" class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tingkat / Jenjang</label>
+                    <select id="new-class-jenjang" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                      <option value="7">Kelas 7</option>
+                      <option value="8">Kelas 8</option>
+                      <option value="9">Kelas 9</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kelas</label>
+                    <input type="text" id="new-class-name" required placeholder="Contoh: 7C atau 8-Unggulan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  </div>
+                  <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition">
+                    + Tambahkan Kelas
+                  </button>
+                </form>
+              </div>
+
+              <!-- Tambah Massal Otomatis -->
+              <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <h3 class="font-bold text-slate-800 text-sm mb-1 flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i> Buat Kelas Otomatis (Massal)
+                </h3>
+                <p class="text-[11px] text-slate-500 mb-3">Membuat nama kelas berurutan (A, B, C...) sekaligus.</p>
+                <form onsubmit="handleBulkAddClasses(event)" class="space-y-3">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1">Jenjang</label>
+                      <select id="bulk-class-jenjang" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                        <option value="7">Kelas 7</option>
+                        <option value="8">Kelas 8</option>
+                        <option value="9">Kelas 9</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Rombel</label>
+                      <input type="number" id="bulk-class-count" min="1" max="15" value="4" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                    </div>
+                  </div>
+                  <button type="submit" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl text-xs transition">
+                    Generate Rombel Otomatis
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Daftar Kelas Aktif -->
+            <div class="md:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-slate-800 text-sm">Daftar Kelas Aktif di Sekolah</h3>
+                  <p class="text-[11px] text-slate-500">Klik nama kelas untuk mengubah nama, atau klik hapus untuk menghapus rombel.</p>
+                </div>
+              </div>
+              <div id="admin-classes-grid" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Diisi JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: DESAIN & CETAK PIAGAM F4 -->
+        <div id="admin-panel-cetak" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Kolom Kiri: Panel Kustomisasi Teks, Logo & Pilihan Cetak -->
+            <div class="lg:col-span-4 space-y-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2.5 flex items-center gap-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-indigo-600"></i> Pengaturan Tampilan Piagam
+              </h3>
+
+              <!-- Pilih Mode Piagam & Orientasi -->
+              <div class="space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">1. Kategori Piagam yang Dicetak</label>
+                  <select id="print-category-select" onchange="updatePreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                    <option value="UMUM_ALL">🏆 Juara Umum — 10 Besar Lintas Jenjang (Desain Emas)</option>
+                    <option value="UMUM_7">🏆 Juara Umum — 10 Besar Jenjang Kelas 7</option>
+                    <option value="UMUM_8">🏆 Juara Umum — 10 Besar Jenjang Kelas 8</option>
+                    <option value="UMUM_9">🏆 Juara Umum — 10 Besar Jenjang Kelas 9</option>
+                    <option value="KELAS_ALL">🎓 Juara Kelas — Semua 3 Besar Tiap Kelas (Desain Modern)</option>
+                    <!-- Opsi per kelas ditambahkan dinamis di bawah -->
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">2. Orientasi Kertas F4 (215 × 330 mm)</label>
+                  <select id="print-orientation-select" onchange="updatePreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white">
+                    <option value="landscape">Landscape / Mendatar (330mm × 215mm)</option>
+                    <option value="portrait">Portrait / Tegak (215mm × 330mm)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Upload Logo -->
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Logo Kiri (Dinas/Pemda)</label>
+                  <input type="file" accept="image/*" onchange="handleLogoUpload(event, 'logo_kiri')" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                  <button type="button" onclick="clearLogo('logo_kiri')" class="text-[10px] text-rose-500 mt-1 hover:underline">Hapus Logo Kiri</button>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Logo Kanan (Sekolah)</label>
+                  <input type="file" accept="image/*" onchange="handleLogoUpload(event, 'logo_kanan')" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                  <button type="button" onclick="clearLogo('logo_kanan')" class="text-[10px] text-rose-500 mt-1 hover:underline">Hapus Logo Kanan</button>
+                </div>
+              </div>
+
+              <!-- Edit Teks & Kalimat -->
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Nama Sekolah / Kop Piagam</label>
+                  <input type="text" id="cfg-school-name" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Judul Piagam (Juara Umum)</label>
+                  <input type="text" id="cfg-judul-umum" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Judul Piagam (Juara Kelas)</label>
+                  <input type="text" id="cfg-judul-kelas" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Kalimat Pembuka</label>
+                  <input type="text" id="cfg-kalimat-pembuka" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Kalimat Isi Juara Umum <span class="text-[10px] font-normal text-slate-400">({peringkat} otomatis)</span></label>
+                  <textarea id="cfg-kalimat-umum" rows="2" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300"></textarea>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Kalimat Isi Juara Kelas <span class="text-[10px] font-normal text-slate-400">({peringkat} & {kelas})</span></label>
+                  <textarea id="cfg-kalimat-kelas" rows="2" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300"></textarea>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Tempat & Tanggal Penetapan</label>
+                  <input type="text" id="cfg-kota-tanggal" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block font-semibold text-slate-600 mb-1">Nama Kepala Sekolah</label>
+                    <input type="text" id="cfg-kepsek-nama" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-600 mb-1">NIP Kepala Sekolah</label>
+                    <input type="text" id="cfg-kepsek-nip" oninput="updatePreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tombol Simpan & Cetak -->
+              <div class="pt-2 space-y-2">
+                <button type="button" onclick="saveCertificateSettings()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Pengaturan ke Cloud
+                </button>
+                <button type="button" onclick="printAllSelectedCertificates()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 text-xs transition flex items-center justify-center gap-2">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  <span id="btn-print-label">Cetak Semua Piagam Terpilih (F4)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Kolom Kanan: Live Preview Piagam F4 -->
+            <div class="lg:col-span-8 space-y-3">
+              <div class="bg-white px-4 py-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-700">Pratinjau Halaman:</span>
+                  <div class="flex items-center gap-1">
+                    <button onclick="changePreviewIndex(-1)" class="p-1 rounded-lg border border-slate-200 hover:bg-slate-100"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                    <span id="preview-page-indicator" class="text-xs font-semibold px-2 text-indigo-600">1 / 1</span>
+                    <button onclick="changePreviewIndex(1)" class="p-1 rounded-lg border border-slate-200 hover:bg-slate-100"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-500">Saat jendela Print terbuka, pilih ukuran kertas <b>F4 / Folio</b> & Margin <b>None</b>.</p>
+              </div>
+
+              <!-- Container Skala Preview -->
+              <div id="preview-outer-box" class="bg-slate-300/70 rounded-2xl p-4 overflow-hidden flex justify-center items-start border border-slate-300 min-h-[480px]">
+                <div id="preview-scale-container" class="preview-scale-wrapper shadow-2xl">
+                  <!-- Render HTML Piagam di sini -->
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA JAVASCRIPT & KONEKSI SUPABASE                                  -->
+  <!-- ===================================================================== -->
+  <script>
+    // Inisialisasi Supabase Client
+    let supabaseClient = null;
+    let isSupabaseConfigured = false;
+
+    if (
+      SUPABASE_URL &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_URL.includes('MASUKKAN_PROJECT_URL') &&
+      !SUPABASE_ANON_KEY.includes('MASUKKAN_ANON_PUBLIC_KEY')
+    ) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      isSupabaseConfigured = true;
+    }
+
+    // State Aplikasi
+    let appState = {
+      classes: [],
+      students: [],
+      settings: {
+        school_name: 'SMP NEGERI 1 NUSANTARA',
+        judul_umum: 'PIAGAM PENGHARGAAN JUARA UMUM',
+        judul_kelas: 'PIAGAM PENGHARGAAN PRESTASI KELAS',
+        kalimat_pembuka: 'Diberikan dengan bangga kepada:',
+        kalimat_isi_umum: 'Atas prestasi gemilang meraih Peringkat {peringkat} Juara Umum Lintas Jenjang pada Penilaian Akhir Semester.',
+        kalimat_isi_kelas: 'Atas prestasi akademik meraih Peringkat {peringkat} di Kelas {kelas} pada Penilaian Akhir Semester.',
+        kota_tanggal: 'Denpasar, 15 Desember 2026',
+        kepsek_nama: 'Drs. H. Ahmad Sudrajat, M.Pd.',
+        kepsek_nip: '19750412 200003 1 004',
+        logo_kiri: '',
+        logo_kanan: ''
+      },
+      currentUser: null, // { role: 'walikelas' | 'admin', nama, nip, classId }
+      previewIndex: 0,
+      generatedCertificates: []
+    };
+
+    // Helper UI
+    function setLoading(show, text = 'Memproses...') {
+      const el = document.getElementById('loading-overlay');
+      document.getElementById('loading-text').textContent = text;
+      el.classList.toggle('hidden', !show);
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
+      toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all`;
+      toast.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    // Inisialisasi Awal Saat Halaman Dibuka
+    window.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      updateDbBadge();
+      await loadAllDataFromSupabase(false);
+      setLoading(false);
+    });
+
+    function updateDbBadge() {
+      const badge = document.getElementById('db-status-badge');
+      if (isSupabaseConfigured) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Terhubung ke Supabase Cloud`;
+      } else {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Mode Demo Lokal (Isi URL Supabase di kode)`;
+      }
+    }
+
+    // Ambil Seluruh Data dari Supabase (atau Demo Lokal jika belum diisi)
+    async function loadAllDataFromSupabase(notify = false) {
+      if (!isSupabaseConfigured) {
+        // Data contoh jika user belum mengisi kunci Supabase
+        if (appState.classes.length === 0) {
+          appState.classes = [
+            { id: '7A', jenjang: 7, nama_kelas: '7A', status_input: true, wali_nama: 'Ni Luh Putu Ariani, S.Pd.', wali_nip: '19890101 201503 2 002' },
+            { id: '7B', jenjang: 7, nama_kelas: '7B', status_input: false, wali_nama: '', wali_nip: '' },
+            { id: '8A', jenjang: 8, nama_kelas: '8A', status_input: true, wali_nama: 'I Made Bagus, S.Pd.', wali_nip: '19850312 201001 1 005' },
+            { id: '9A', jenjang: 9, nama_kelas: '9A', status_input: false, wali_nama: '', wali_nip: '' }
+          ];
+          appState.students = [
+            { class_id: '7A', nama_kelas: '7A', jenjang: 7, peringkat_kelas: 1, nama_siswa: 'I PUTU GEDE ARYA PRATAMA', total_nilai: 945.5 },
+            { class_id: '7A', nama_kelas: '7A', jenjang: 7, peringkat_kelas: 2, nama_siswa: 'NI KOMANG AYU LESTARI', total_nilai: 938.0 },
+            { class_id: '7A', nama_kelas: '7A', jenjang: 7, peringkat_kelas: 3, nama_siswa: 'MADE BAGUS WIJAYA', total_nilai: 929.5 },
+            { class_id: '8A', nama_kelas: '8A', jenjang: 8, peringkat_kelas: 1, nama_siswa: 'KADEK INTAN PERMATASARI', total_nilai: 952.0 },
+            { class_id: '8A', nama_kelas: '8A', jenjang: 8, peringkat_kelas: 2, nama_siswa: 'IDA BAGUS PUTRA MANUABA', total_nilai: 941.0 },
+            { class_id: '8A', nama_kelas: '8A', jenjang: 8, peringkat_kelas: 3, nama_siswa: 'DESAK MADE CITRA DEWI', total_nilai: 933.5 }
+          ];
+        }
+        refreshAllUI();
+        if (notify) showToast('Data demo lokal dimuat.');
+        return;
+      }
+
+      try {
+        if (notify) setLoading(true, 'Menyinkronkan dengan Supabase...');
+        const [resClasses, resStudents, resSettings] = await Promise.all([
+          supabaseClient.from('classes').select('*').order('jenjang', { ascending: true }).order('nama_kelas', { ascending: true }),
+          supabaseClient.from('students_top10').select('*').order('peringkat_kelas', { ascending: true }),
+          supabaseClient.from('certificate_settings').select('*').eq('id', 1).single()
+        ]);
+
+        if (resClasses.error) throw resClasses.error;
+        if (resStudents.error) throw resStudents.error;
+
+        appState.classes = resClasses.data || [];
+        appState.students = resStudents.data || [];
+        if (resSettings.data) {
+          appState.settings = { ...appState.settings, ...resSettings.data };
+        }
+
+        refreshAllUI();
+        if (notify) showToast('Data berhasil disinkronkan dari Supabase!');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memuat data Supabase: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function refreshAllUI() {
+      document.getElementById('login-school-title').textContent = appState.settings.school_name || 'E-Piagam F4';
+      populateLoginClassDropdown();
+      if (appState.currentUser?.role === 'admin') {
+        renderAdminDashboard();
+      }
+    }
+
+    // ==========================================
+    // LOGIKA LOGIN & NAVIGASI PERAN
+    // ==========================================
+    function switchLoginRole(role) {
+      const isWk = role === 'walikelas';
+      document.getElementById('form-login-walikelas').classList.toggle('hidden', !isWk);
+      document.getElementById('form-login-admin').classList.toggle('hidden', isWk);
+
+      document.getElementById('tab-role-walikelas').className = isWk
+        ? 'py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white transition'
+        : 'py-3 text-sm font-semibold text-slate-500 hover:text-slate-700 transition';
+      document.getElementById('tab-role-admin').className = !isWk
+        ? 'py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white transition'
+        : 'py-3 text-sm font-semibold text-slate-500 hover:text-slate-700 transition';
+    }
+
+    function populateLoginClassDropdown() {
+      const sel = document.getElementById('wali-kelas-select');
+      if (appState.classes.length === 0) {
+        sel.innerHTML = `<option value="">Belum ada kelas (Hubungi Admin)</option>`;
+        return;
+      }
+      sel.innerHTML = `<option value="">-- Pilih Kelas Anda --</option>` +
+        appState.classes.map(c => {
+          const statusTxt = c.status_input ? ' (Sudah Terkunci)' : ' (Belum Input)';
+          return `<option value="${c.id}">${c.nama_kelas}${statusTxt}</option>`;
+        }).join('');
+    }
+
+    function handleWaliLogin(e) {
+      e.preventDefault();
+      const nama = document.getElementById('wali-nama').value.trim();
+      const nip = document.getElementById('wali-nip').value.trim();
+      const classId = document.getElementById('wali-kelas-select').value;
+      if (!classId) return showToast('Silakan pilih kelas terlebih dahulu.', 'error');
+
+      appState.currentUser = { role: 'walikelas', nama, nip, classId };
+      openWaliDashboard();
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const pass = document.getElementById('admin-pass-input').value;
+      if (pass !== ADMIN_PASSWORD) {
+        return showToast('Password Admin salah!', 'error');
+      }
+      appState.currentUser = { role: 'admin' };
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-admin').classList.remove('hidden');
+      renderAdminDashboard();
+    }
+
+    function logout() {
+      appState.currentUser = null;
+      document.getElementById('view-walikelas').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+      loadAllDataFromSupabase(false);
+    }
+
+    // ==========================================
+    // LOGIKA DASHBOARD WALI KELAS
+    // ==========================================
+    function openWaliDashboard() {
+      const { nama, nip, classId } = appState.currentUser;
+      const clsObj = appState.classes.find(c => c.id === classId);
+      if (!clsObj) return;
+
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-walikelas').classList.remove('hidden');
+
+      document.getElementById('wk-badge-kelas').textContent = clsObj.nama_kelas;
+      document.getElementById('wk-title-kelas').textContent = clsObj.nama_kelas;
+      document.getElementById('wk-header-nama').textContent = nama;
+      document.getElementById('wk-header-nip').textContent = `NIP: ${nip}`;
+
+      const isLocked = clsObj.status_input === true;
+      document.getElementById('wk-locked-banner').classList.toggle('hidden', !isLocked);
+      document.getElementById('wk-submit-footer').classList.toggle('hidden', isLocked);
+      document.getElementById('btn-sort-wk').classList.toggle('hidden', isLocked);
+
+      // Ambil data siswa kelas ini jika sudah ada
+      const existingStudents = appState.students.filter(s => s.class_id === classId);
+      const tbody = document.getElementById('wk-students-tbody');
+      tbody.innerHTML = '';
+
+      for (let i = 1; i <= 10; i++) {
+        const found = existingStudents.find(s => Number(s.peringkat_kelas) === i);
+        const badgeColor = i <= 3 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-600 border-slate-200';
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2.5 px-4 text-center">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold border ${badgeColor}">${i}</span>
+            </td>
+            <td class="py-2.5 px-4">
+              <input type="text" id="wk-student-name-${i}" value="${found ? found.nama_siswa : ''}" ${isLocked ? 'disabled' : 'required'}
+                placeholder="Nama lengkap siswa peringkat ${i}..."
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 disabled:bg-slate-100 disabled:text-slate-600 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </td>
+            <td class="py-2.5 px-4">
+              <input type="number" step="0.01" id="wk-student-score-${i}" value="${found ? found.total_nilai : ''}" ${isLocked ? 'disabled' : 'required'}
+                placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 disabled:bg-slate-100 disabled:text-slate-600 text-sm font-semibold text-right focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </td>
+          </tr>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function autoSortWaliInputs() {
+      let list = [];
+      for (let i = 1; i <= 10; i++) {
+        const name = document.getElementById(`wk-student-name-${i}`).value.trim().toUpperCase();
+        const score = parseFloat(document.getElementById(`wk-student-score-${i}`).value) || 0;
+        list.push({ name, score });
+      }
+      list.sort((a, b) => b.score - a.score);
+      list.forEach((item, idx) => {
+        document.getElementById(`wk-student-name-${idx + 1}`).value = item.name;
+        document.getElementById(`wk-student-score-${idx + 1}`).value = item.score || '';
+      });
+      showToast('Daftar berhasil diurutkan dari nilai tertinggi!');
+    }
+
+    async function submitWaliData(e) {
+      e.preventDefault();
+      if (!confirm('Apakah Anda yakin data 10 besar sudah benar? Setelah dikirim, data akan dikunci untuk dicetak Admin.')) return;
+
+      const { nama, nip, classId } = appState.currentUser;
+      const clsObj = appState.classes.find(c => c.id === classId);
+      let rowsToInsert = [];
+
+      for (let i = 1; i <= 10; i++) {
+        const sName = document.getElementById(`wk-student-name-${i}`).value.trim().toUpperCase();
+        const sScore = parseFloat(document.getElementById(`wk-student-score-${i}`).value);
+        if (!sName || isNaN(sScore)) {
+          return showToast(`Baris peringkat ${i} belum lengkap!`, 'error');
+        }
+        rowsToInsert.push({
+          class_id: classId,
+          nama_kelas: clsObj.nama_kelas,
+          jenjang: clsObj.jenjang,
+          peringkat_kelas: i,
+          nama_siswa: sName,
+          total_nilai: sScore
+        });
+      }
+
+      // Urutkan ulang otomatis berdasarkan nilai tertinggi sebelum simpan
+      rowsToInsert.sort((a, b) => b.total_nilai - a.total_nilai);
+      rowsToInsert.forEach((r, idx) => r.peringkat_kelas = idx + 1);
+
+      if (!isSupabaseConfigured) {
+        appState.students = appState.students.filter(s => s.class_id !== classId).concat(rowsToInsert);
+        clsObj.status_input = true;
+        clsObj.wali_nama = nama;
+        clsObj.wali_nip = nip;
+        showToast('Data tersimpan (Mode Demo Lokal).');
+        openWaliDashboard();
+        return;
+      }
+
+      try {
+        setLoading(true, 'Mengirim data ke Supabase...');
+        // 1. Hapus data lama kelas ini jika ada
+        await supabaseClient.from('students_top10').delete().eq('class_id', classId);
+        // 2. Masukkan 10 data baru
+        const { error: errInsert } = await supabaseClient.from('students_top10').insert(rowsToInsert);
+        if (errInsert) throw errInsert;
+        // 3. Update status kelas menjadi terkunci
+        const { error: errClass } = await supabaseClient.from('classes').update({
+          status_input: true,
+          wali_nama: nama,
+          wali_nip: nip
+        }).eq('id', classId);
+        if (errClass) throw errClass;
+
+        await loadAllDataFromSupabase(false);
+        showToast('Berhasil! Data nilai 10 besar telah dikirim ke Admin.');
+        openWaliDashboard();
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal mengirim data: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==========================================
+    // LOGIKA DASHBOARD ADMIN
+    // ==========================================
+    function switchAdminTab(tab) {
+      ['rekap', 'kelas', 'cetak'].forEach(t => {
+        document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`admin-tab-${t}`).className = t === tab
+          ? 'px-4 py-2.5 text-xs font-semibold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap flex items-center gap-1.5'
+          : 'px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5';
+      });
+      if (tab === 'cetak') {
+        populatePrintCategoryDropdown();
+        fillSettingsForm();
+        updatePreview();
+      }
+    }
+
+    function renderAdminDashboard() {
+      const totalClasses = appState.classes.length;
+      const doneClasses = appState.classes.filter(c => c.status_input).length;
+      const pct = totalClasses > 0 ? Math.round((doneClasses / totalClasses) * 100) : 0;
+
+      document.getElementById('count-kelas-badge').textContent = totalClasses;
+      document.getElementById('stat-kelas-progress').textContent = `${doneClasses} / ${totalClasses} Kelas`;
+      document.getElementById('stat-kelas-pct').textContent = `${pct}%`;
+      document.getElementById('stat-kelas-bar').style.width = `${pct}%`;
+      document.getElementById('stat-total-siswa').textContent = appState.students.length;
+
+      renderJuaraUmumTable();
+      renderMonitoringList();
+      renderClassesManagementGrid();
+      lucide.createIcons();
+    }
+
+    function getRankedJuaraUmum(jenjangFilter = 'ALL') {
+      let filtered = [...appState.students];
+      if (jenjangFilter !== 'ALL') {
+        filtered = filtered.filter(s => String(s.jenjang) === String(jenjangFilter));
+      }
+      filtered.sort((a, b) => Number(b.total_nilai) - Number(a.total_nilai));
+      return filtered.slice(0, 10);
+    }
+
+    function renderJuaraUmumTable() {
+      const filter = document.getElementById('filter-juara-umum-jenjang').value;
+      const top10 = getRankedJuaraUmum(filter);
+      const tbody = document.getElementById('admin-juara-umum-tbody');
+
+      if (top10.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Belum ada data nilai siswa yang masuk.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = top10.map((s, idx) => {
+        const rank = idx + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+        return `
+          <tr class="hover:bg-amber-50/40">
+            <td class="py-2.5 px-3 text-center font-bold text-slate-700">${medal}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${s.nama_siswa}</td>
+            <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded font-bold">${s.nama_kelas}</span></td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-900">${Number(s.total_nilai).toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderMonitoringList() {
+      const container = document.getElementById('admin-monitoring-list');
+      if (appState.classes.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Belum ada kelas terdaftar.</div>`;
+        return;
+      }
+      container.innerHTML = appState.classes.map(c => {
+        if (c.status_input) {
+          return `
+            <div class="p-3.5 flex items-center justify-between gap-2 hover:bg-slate-50">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-xs text-slate-800">Kelas ${c.nama_kelas}</span>
+                  <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">Sudah Input</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${c.wali_nama || 'Wali Kelas'} (${c.wali_nip || '-'})</p>
+              </div>
+              <button onclick="unlockClassInput('${c.id}')" class="px-2.5 py-1 text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition">
+                Buka Kunci
+              </button>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-xs text-slate-700">Kelas ${c.nama_kelas}</span>
+                  <span class="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] font-semibold rounded-full">Menunggu Input</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Belum disetor wali kelas</p>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    async function unlockClassInput(classId) {
+      if (!confirm(`Buka kunci input untuk kelas ${classId} agar wali kelas dapat mengedit nilainya kembali?`)) return;
+      if (!isSupabaseConfigured) {
+        const c = appState.classes.find(x => x.id === classId);
+        if (c) c.status_input = false;
+        renderAdminDashboard();
+        return showToast(`Kunci kelas ${classId} dibuka.`);
+      }
+      try {
+        setLoading(true, 'Membuka kunci kelas...');
+        const { error } = await supabaseClient.from('classes').update({ status_input: false }).eq('id', classId);
+        if (error) throw error;
+        await loadAllDataFromSupabase(false);
+        showToast(`Kunci kelas ${classId} berhasil dibuka.`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Manajemen Kelas (Tambah / Hapus)
+    function renderClassesManagementGrid() {
+      const grid = document.getElementById('admin-classes-grid');
+      if (appState.classes.length === 0) {
+        grid.innerHTML = `<p class="text-xs text-slate-400 col-span-2 text-center py-6">Belum ada kelas. Silakan tambah di panel kiri.</p>`;
+        return;
+      }
+      grid.innerHTML = appState.classes.map(c => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Jenjang ${c.jenjang}</span>
+            <h4 class="font-bold text-slate-800 text-sm mt-1">Kelas ${c.nama_kelas}</h4>
+          </div>
+          <button onclick="deleteClass('${c.id}')" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Hapus Kelas">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function handleAddSingleClass(e) {
+      e.preventDefault();
+      const jenjang = Number(document.getElementById('new-class-jenjang').value);
+      const nama_kelas = document.getElementById('new-class-name').value.trim().toUpperCase();
+      if (!nama_kelas) return;
+      const id = nama_kelas.replace(/\s+/g, '-');
+
+      if (appState.classes.some(c => c.id === id)) {
+        return showToast(`Kelas ${nama_kelas} sudah ada!`, 'error');
+      }
+
+      const newObj = { id, jenjang, nama_kelas, status_input: false, wali_nama: '', wali_nip: '' };
+
+      if (!isSupabaseConfigured) {
+        appState.classes.push(newObj);
+        document.getElementById('new-class-name').value = '';
+        renderAdminDashboard();
+        return showToast(`Kelas ${nama_kelas} ditambahkan.`);
+      }
+
+      try {
+        setLoading(true, 'Menyimpan kelas...');
+        const { error } = await supabaseClient.from('classes').insert([newObj]);
+        if (error) throw error;
+        document.getElementById('new-class-name').value = '';
+        await loadAllDataFromSupabase(false);
+        showToast(`Kelas ${nama_kelas} berhasil ditambahkan!`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function handleBulkAddClasses(e) {
+      e.preventDefault();
+      const jenjang = Number(document.getElementById('bulk-class-jenjang').value);
+      const count = Number(document.getElementById('bulk-class-count').value);
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      let toAdd = [];
+
+      for (let i = 0; i < count; i++) {
+        const nama_kelas = `${jenjang}${letters[i]}`;
+        if (!appState.classes.some(c => c.id === nama_kelas)) {
+          toAdd.push({ id: nama_kelas, jenjang, nama_kelas, status_input: false, wali_nama: '', wali_nip: '' });
+        }
+      }
+
+      if (toAdd.length === 0) return showToast('Semua kelas pada rentang tersebut sudah ada.', 'error');
+
+      if (!isSupabaseConfigured) {
+        appState.classes.push(...toAdd);
+        renderAdminDashboard();
+        return showToast(`${toAdd.length} kelas berhasil dibuat!`);
+      }
+
+      try {
+        setLoading(true, 'Membuat kelas massal...');
+        const { error } = await supabaseClient.from('classes').insert(toAdd);
+        if (error) throw error;
+        await loadAllDataFromSupabase(false);
+        showToast(`${toAdd.length} kelas berhasil dibuat!`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function deleteClass(classId) {
+      if (!confirm(`Hapus kelas ${classId}? Seluruh data nilai siswa di kelas ini juga akan terhapus.`)) return;
+      if (!isSupabaseConfigured) {
+        appState.classes = appState.classes.filter(c => c.id !== classId);
+        appState.students = appState.students.filter(s => s.class_id !== classId);
+        renderAdminDashboard();
+        return showToast(`Kelas ${classId} dihapus.`);
+      }
+      try {
+        setLoading(true, 'Menghapus kelas...');
+        const { error } = await supabaseClient.from('classes').delete().eq('id', classId);
+        if (error) throw error;
+        await loadAllDataFromSupabase(false);
+        showToast(`Kelas ${classId} berhasil dihapus.`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ==========================================
+    // EDITOR PIAGAM & GENERATOR CETAK F4
+    // ==========================================
+    function populatePrintCategoryDropdown() {
+      const sel = document.getElementById('print-category-select');
+      const baseOptions = `
+        <option value="UMUM_ALL">🏆 Juara Umum — 10 Besar Lintas Jenjang (Desain Emas)</option>
+        <option value="UMUM_7">🏆 Juara Umum — 10 Besar Jenjang Kelas 7</option>
+        <option value="UMUM_8">🏆 Juara Umum — 10 Besar Jenjang Kelas 8</option>
+        <option value="UMUM_9">🏆 Juara Umum — 10 Besar Jenjang Kelas 9</option>
+        <option value="KELAS_ALL">🎓 Juara Kelas — Semua 3 Besar Tiap Kelas (Desain Modern)</option>
+      `;
+      const classOptions = appState.classes.map(c =>
+        `<option value="KELAS_${c.id}">🎓 Juara Kelas ${c.nama_kelas} (Peringkat 1, 2, 3)</option>`
+      ).join('');
+      sel.innerHTML = baseOptions + classOptions;
+    }
+
+    function fillSettingsForm() {
+      const s = appState.settings;
+      document.getElementById('cfg-school-name').value = s.school_name || '';
+      document.getElementById('cfg-judul-umum').value = s.judul_umum || '';
+      document.getElementById('cfg-judul-kelas').value = s.judul_kelas || '';
+      document.getElementById('cfg-kalimat-pembuka').value = s.kalimat_pembuka || '';
+      document.getElementById('cfg-kalimat-umum').value = s.kalimat_isi_umum || '';
+      document.getElementById('cfg-kalimat-kelas').value = s.kalimat_isi_kelas || '';
+      document.getElementById('cfg-kota-tanggal').value = s.kota_tanggal || '';
+      document.getElementById('cfg-kepsek-nama').value = s.kepsek_nama || '';
+      document.getElementById('cfg-kepsek-nip').value = s.kepsek_nip || '';
+    }
+
+    function readSettingsFromForm() {
+      appState.settings.school_name = document.getElementById('cfg-school-name').value;
+      appState.settings.judul_umum = document.getElementById('cfg-judul-umum').value;
+      appState.settings.judul_kelas = document.getElementById('cfg-judul-kelas').value;
+      appState.settings.kalimat_pembuka = document.getElementById('cfg-kalimat-pembuka').value;
+      appState.settings.kalimat_isi_umum = document.getElementById('cfg-kalimat-umum').value;
+      appState.settings.kalimat_isi_kelas = document.getElementById('cfg-kalimat-kelas').value;
+      appState.settings.kota_tanggal = document.getElementById('cfg-kota-tanggal').value;
+      appState.settings.kepsek_nama = document.getElementById('cfg-kepsek-nama').value;
+      appState.settings.kepsek_nip = document.getElementById('cfg-kepsek-nip').value;
+    }
+
+    function handleLogoUpload(e, field) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        appState.settings[field] = evt.target.result;
+        updatePreview();
+        showToast('Logo berhasil dimuat ke pratinjau!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearLogo(field) {
+      appState.settings[field] = '';
+      updatePreview();
+    }
+
+    async function saveCertificateSettings() {
+      readSettingsFromForm();
+      if (!isSupabaseConfigured) {
+        return showToast('Pengaturan disimpan di sesi lokal.');
+      }
+      try {
+        setLoading(true, 'Menyimpan desain piagam...');
+        const { error } = await supabaseClient.from('certificate_settings').upsert({
+          id: 1,
+          ...appState.settings
+        });
+        if (error) throw error;
+        showToast('Pengaturan teks & logo piagam berhasil disimpan ke Cloud!');
+      } catch (err) {
+        showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Menyusun Daftar Piagam Berdasarkan Kategori Pilihan Admin
+    function buildCertificatesList() {
+      readSettingsFromForm();
+      const cat = document.getElementById('print-category-select').value;
+      let list = [];
+
+      if (cat.startsWith('UMUM_')) {
+        const jenjang = cat.replace('UMUM_', '');
+        const top10 = getRankedJuaraUmum(jenjang);
+        list = top10.map((s, idx) => ({
+          type: 'UMUM',
+          peringkat: idx + 1,
+          nama_siswa: s.nama_siswa,
+          nama_kelas: s.nama_kelas,
+          total_nilai: s.total_nilai
+        }));
+      } else if (cat === 'KELAS_ALL') {
+        appState.classes.forEach(c => {
+          const top3 = appState.students
+            .filter(s => s.class_id === c.id)
+            .sort((a, b) => Number(a.peringkat_kelas) - Number(b.peringkat_kelas))
+            .slice(0, 3);
+          top3.forEach(s => {
+            list.push({
+              type: 'KELAS',
+              peringkat: s.peringkat_kelas,
+              nama_siswa: s.nama_siswa,
+              nama_kelas: s.nama_kelas,
+              total_nilai: s.total_nilai
+            });
+          });
+        });
+      } else if (cat.startsWith('KELAS_')) {
+        const classId = cat.replace('KELAS_', '');
+        const top3 = appState.students
+          .filter(s => s.class_id === classId)
+          .sort((a, b) => Number(a.peringkat_kelas) - Number(b.peringkat_kelas))
+          .slice(0, 3);
+        top3.forEach(s => {
+          list.push({
+            type: 'KELAS',
+            peringkat: s.peringkat_kelas,
+            nama_siswa: s.nama_siswa,
+            nama_kelas: s.nama_kelas,
+            total_nilai: s.total_nilai
+          });
+        });
+      }
+
+      // Jika belum ada data siswa sama sekali, tampilkan 1 contoh dummy agar admin tetap bisa melihat desain
+      if (list.length === 0) {
+        list.push({
+          type: cat.startsWith('UMUM_') ? 'UMUM' : 'KELAS',
+          peringkat: 1,
+          nama_siswa: 'CONTOH NAMA SISWA BERPRESTASI',
+          nama_kelas: '7A',
+          total_nilai: 950.00
+        });
+      }
+
+      return list;
+    }
+
+    // Template HTML Piagam F4 (Desain Berbeda antara Juara Umum & Juara Kelas)
+    function renderSingleCertificateHTML(cert) {
+      const s = appState.settings;
+      const orientation = document.getElementById('print-orientation-select').value;
+      const sizeClass = orientation === 'landscape' ? 'f4-landscape' : 'f4-portrait';
+      const isUmum = cert.type === 'UMUM';
+
+      const logoKiriHTML = s.logo_kiri
+        ? `<img src="${s.logo_kiri}" class="h-16 w-16 object-contain" />`
+        : `<div class="h-16 w-16 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center text-[9px] text-slate-400 text-center p-1">Logo Kiri</div>`;
+
+      const logoKananHTML = s.logo_kanan
+        ? `<img src="${s.logo_kanan}" class="h-16 w-16 object-contain" />`
+        : `<div class="h-16 w-16 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center text-[9px] text-slate-400 text-center p-1">Logo Kanan</div>`;
+
+      const watermarkHTML = s.logo_kanan
+        ? `<img src="${s.logo_kanan}" class="absolute inset-0 m-auto w-80 h-80 object-contain opacity-[0.06] pointer-events-none" />`
+        : '';
+
+      const kalimatIsiRaw = isUmum ? s.kalimat_isi_umum : s.kalimat_isi_kelas;
+      const kalimatIsi = kalimatIsiRaw
+        .replace(/\{peringkat\}/gi, `<strong>${cert.peringkat}</strong>`)
+        .replace(/\{kelas\}/gi, `<strong>${cert.nama_kelas}</strong>`);
+
+      if (isUmum) {
+        // ============================================================
+        // DESAIN 1: JUARA UMUM (MEWAH NAVY & EMAS KLASIK MODERN)
+        // ============================================================
+        return `
+          <div class="${sizeClass} p-8 flex flex-col justify-between bg-[#fffdf9] text-slate-900 select-none">
+            ${watermarkHTML}
+            <!-- Bingkai Ganda Emas & Navy -->
+            <div class="border-[6px] border-[#1e293b] h-full w-full p-2 relative flex flex-col justify-between">
+              <div class="border-[2px] border-[#d97706] h-full w-full px-10 py-8 flex flex-col justify-between relative">
+                
+                <!-- Ornamen Sudut Emas -->
+                <div class="w-10 h-10 border-t-4 border-l-4 border-[#d97706] absolute top-2 left-2"></div>
+                <div class="w-10 h-10 border-t-4 border-r-4 border-[#d97706] absolute top-2 right-2"></div>
+                <div class="w-10 h-10 border-b-4 border-l-4 border-[#d97706] absolute bottom-2 left-2"></div>
+                <div class="w-10 h-10 border-b-4 border-r-4 border-[#d97706] absolute bottom-2 right-2"></div>
+
+                <!-- Header Kop Piagam -->
+                <div class="flex items-center justify-between gap-4 border-b-2 border-[#d97706]/40 pb-4">
+                  ${logoKiriHTML}
+                  <div class="text-center flex-1">
+                    <p class="font-montserrat text-xs font-bold tracking-[0.25em] text-[#b45309] uppercase">Pemerintah Kabupaten / Kota • Dinas Pendidikan</p>
+                    <h2 class="font-cinzel text-2xl font-extrabold text-[#0f172a] tracking-wide mt-0.5">${s.school_name}</h2>
+                  </div>
+                  ${logoKananHTML}
+                </div>
+
+                <!-- Judul & Nama Siswa -->
+                <div class="text-center my-auto py-4 space-y-3">
+                  <div class="inline-block px-5 py-1 bg-[#0f172a] text-[#fbbf24] font-montserrat text-xs font-bold tracking-[0.2em] uppercase rounded-full">
+                    Penghargaan Tertinggi Akademik
+                  </div>
+                  <h1 class="font-cinzel text-3xl md:text-4xl font-extrabold text-[#b45309] tracking-wider uppercase">
+                    ${s.judul_umum}
+                  </h1>
+                  <p class="font-playfair italic text-base text-slate-600 pt-1">${s.kalimat_pembuka}</p>
+                  
+                  <div class="py-2">
+                    <h3 class="font-playfair text-3xl md:text-4xl font-bold text-[#0f172a] underline decoration-[#d97706] decoration-2 underline-offset-8">
+                      ${cert.nama_siswa}
+                    </h3>
+                    <p class="font-montserrat text-xs font-bold text-slate-500 mt-3 tracking-widest uppercase">
+                      Siswa Kelas ${cert.nama_kelas} • Jumlah Nilai: ${Number(cert.total_nilai).toFixed(2)}
+                    </p>
+                  </div>
+
+                  <p class="font-montserrat text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed">
+                    ${kalimatIsi}
+                  </p>
+                </div>
+
+                <!-- Tanda Tangan Kepala Sekolah -->
+                <div class="flex justify-between items-end pt-2">
+                  <div class="w-24 h-24 rounded-full border-2 border-[#d97706] bg-amber-50/70 flex flex-col items-center justify-center text-center p-2 shadow-inner">
+                    <span class="text-[9px] font-bold uppercase text-[#b45309] tracking-wider">Peringkat</span>
+                    <span class="font-cinzel text-3xl font-extrabold text-[#0f172a] leading-none my-0.5">${cert.peringkat}</span>
+                    <span class="text-[8px] font-bold uppercase text-[#b45309]">Juara Umum</span>
+                  </div>
+
+                  <div class="text-left w-72 font-montserrat text-xs text-slate-800">
+                    <p>${s.kota_tanggal}</p>
+                    <p class="font-semibold">Kepala ${s.school_name},</p>
+                    <div class="h-16"></div>
+                    <p class="font-bold underline text-sm text-[#0f172a]">${s.kepsek_nama}</p>
+                    <p class="text-[11px] text-slate-600">NIP. ${s.kepsek_nip}</p>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        // ============================================================
+        // DESAIN 2: JUARA 3 BESAR KELAS (MODERN GEOMETRIS EMERALD & TEAL)
+        // ============================================================
+        return `
+          <div class="${sizeClass} p-7 flex flex-col justify-between bg-white text-slate-800 select-none relative">
+            ${watermarkHTML}
+            <!-- Aksen Geometris Samping Modern -->
+            <div class="absolute top-0 left-0 w-6 h-full bg-gradient-to-b from-emerald-700 via-teal-600 to-emerald-800"></div>
+            <div class="absolute top-0 right-0 w-3 h-full bg-emerald-600/20"></div>
+
+            <div class="border border-slate-200 h-full w-full ml-3 px-10 py-7 flex flex-col justify-between relative bg-white/90">
+              
+              <!-- Header Modern -->
+              <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                <div class="flex items-center gap-3">
+                  ${logoKiriHTML}
+                  ${logoKananHTML}
+                </div>
+                <div class="text-right">
+                  <h2 class="font-montserrat text-lg font-extrabold text-emerald-800 tracking-tight uppercase">${s.school_name}</h2>
+                  <p class="font-montserrat text-[11px] font-semibold text-slate-500 tracking-wider uppercase">Sertifikat Prestasi Akademik Siswa</p>
+                </div>
+              </div>
+
+              <!-- Konten Utama -->
+              <div class="my-auto py-4 space-y-3 text-center">
+                <span class="inline-block px-4 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-montserrat text-xs font-bold tracking-widest uppercase">
+                  Peringkat ${cert.peringkat} • Kelas ${cert.nama_kelas}
+                </span>
+                <h1 class="font-montserrat text-3xl font-extrabold text-slate-900 tracking-tight uppercase">
+                  ${s.judul_kelas}
+                </h1>
+                <p class="text-sm text-slate-500 font-medium">${s.kalimat_pembuka}</p>
+
+                <div class="py-2">
+                  <h3 class="font-montserrat text-3xl font-extrabold text-emerald-800 tracking-wide">
+                    ${cert.nama_siswa}
+                  </h3>
+                  <div class="w-48 h-1 bg-emerald-500 mx-auto mt-2 rounded-full"></div>
+                </div>
+
+                <p class="font-montserrat text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
+                  ${kalimatIsi}
+                </p>
+                <p class="font-montserrat text-xs font-semibold text-slate-400">
+                  Total Perolehan Nilai: ${Number(cert.total_nilai).toFixed(2)}
+                </p>
+              </div>
+
+              <!-- Footer Tanda Tangan -->
+              <div class="flex justify-between items-end pt-2">
+                <div class="text-left">
+                  <div class="px-4 py-2 rounded-xl bg-slate-900 text-white font-montserrat">
+                    <p class="text-[10px] text-emerald-400 uppercase font-bold tracking-wider">Kategori Penghargaan</p>
+                    <p class="text-xs font-bold">3 Besar Terbaik Kelas ${cert.nama_kelas}</p>
+                  </div>
+                </div>
+
+                <div class="text-left w-72 font-montserrat text-xs text-slate-700">
+                  <p>${s.kota_tanggal}</p>
+                  <p class="font-semibold">Kepala Sekolah,</p>
+                  <div class="h-16"></div>
+                  <p class="font-bold underline text-sm text-slate-900">${s.kepsek_nama}</p>
+                  <p class="text-[11px] text-slate-500">NIP. ${s.kepsek_nip}</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function updatePreview() {
+      appState.generatedCertificates = buildCertificatesList();
+      if (appState.previewIndex >= appState.generatedCertificates.length) {
+        appState.previewIndex = 0;
+      }
+
+      const total = appState.generatedCertificates.length;
+      const current = appState.generatedCertificates[appState.previewIndex];
+      document.getElementById('preview-page-indicator').textContent = `${appState.previewIndex + 1} / ${total}`;
+      document.getElementById('btn-print-label').textContent = `Cetak Semua Piagam Terpilih (${total} Halaman F4)`;
+
+      const container = document.getElementById('preview-scale-container');
+      container.innerHTML = renderSingleCertificateHTML(current);
+
+      // Hitung skala otomatis agar pas di kotak preview layar
+      const outerBox = document.getElementById('preview-outer-box');
+      const orientation = document.getElementById('print-orientation-select').value;
+      const targetPxWidth = orientation === 'landscape' ? 1247 : 812; // ~330mm vs 215mm
+      const targetPxHeight = orientation === 'landscape' ? 812 : 1247;
+      const availableWidth = outerBox.clientWidth - 32;
+      const scale = Math.min(1, availableWidth / targetPxWidth);
+
+      container.style.transform = `scale(${scale})`;
+      outerBox.style.height = `${targetPxHeight * scale + 40}px`;
+    }
+
+    function changePreviewIndex(delta) {
+      const total = appState.generatedCertificates.length;
+      if (total <= 1) return;
+      appState.previewIndex = (appState.previewIndex + delta + total) % total;
+      updatePreview();
+    }
+
+    function printAllSelectedCertificates() {
+      const certs = buildCertificatesList();
+      const orientation = document.getElementById('print-orientation-select').value;
+      const printArea = document.getElementById('print-area');
+
+      // Tambahkan @page orientation dinamis
+      let dynamicPageStyle = document.getElementById('dynamic-f4-page-style');
+      if (!dynamicPageStyle) {
+        dynamicPageStyle = document.createElement('style');
+        dynamicPageStyle.id = 'dynamic-f4-page-style';
+        document.head.appendChild(dynamicPageStyle);
+      }
+      dynamicPageStyle.innerHTML = `
+        @media print {
+          @page {
+            size: ${orientation === 'landscape' ? '330mm 215mm' : '215mm 330mm'};
+            margin: 0;
+          }
+        }
+      `;
+
+      printArea.innerHTML = certs.map(c =>
+        `<div class="print-page-break">${renderSingleCertificateHTML(c)}</div>`
+      ).join('');
+
+      setTimeout(() => {
+        window.print();
+      }, 300);
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('admin-panel-cetak').classList.contains('hidden')) {
+        updatePreview();
+      }
+    });
+  </script>
+</body>
+</html>
