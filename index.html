@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>E-Piagam Sekolah GURU KEREN</title>
-  <link rel="icon" type="image/png" href="logo1.png" />
+  <link rel="icon" type="image/png" href="logo1.png?v=3" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS SDK v2 -->
@@ -86,12 +86,12 @@
 <body class="text-slate-800 antialiased">
 
   <!-- ===================================================================== -->
-  <!-- KONFIGURASI SUPABASE & ADMIN (ISI BAGIAN INI DENGAN DATA SUPABASE ANDA) -->
+  <!-- KONFIGURASI SUPABASE & ADMIN                                          -->
   <!-- ===================================================================== -->
   <script>
     const SUPABASE_URL = 'https://fgjhalezuulxedjvgphc.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_JLEN91v1tPCpdZFvkwfetw_fhlYdhST';
-    const ADMIN_PASSWORD = 'piagam123'; // Silakan ganti password admin di sini
+    const ADMIN_PASSWORD = 'piagam123';
   </script>
 
   <!-- AREA CETAK KHUSUS (Hanya muncul saat Print / Ctrl+P) -->
@@ -117,9 +117,10 @@
     <div id="view-login" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-900">
       <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200/20">
         <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 p-6 text-white text-center relative overflow-hidden">
-          <div id="login-logo-container" class="w-16 h-16 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3 backdrop-blur-xs overflow-hidden p-1.5">
-            <i data-lucide="award" class="w-8 h-8 text-amber-300"></i>
-         </div>
+          <div id="login-logo-container" class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-3 p-1.5 shadow-md overflow-hidden">
+            <img src="logo1.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" alt="Logo Sekolah" class="w-full h-full object-contain" />
+            <i data-lucide="award" class="w-8 h-8 text-amber-500 hidden"></i>
+          </div>
           <h1 class="text-xl font-bold tracking-tight" id="login-school-title">E-Piagam Penghargaan F4</h1>
           <p class="text-indigo-100 text-xs mt-1">Sistem Input Nilai & Cetak Piagam Otomatis</p>
           <div id="db-status-badge" class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/25 text-white">
@@ -165,7 +166,6 @@
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password Administrator</label>
             <input type="password" id="admin-pass-input" required placeholder="Masukkan password admin..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
-            <p class="text-[11px] text-slate-400 mt-1.5">Default password awal: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">admin123</code></p>
           </div>
           <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
             <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
@@ -307,7 +307,7 @@
             <div class="bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white p-4 rounded-2xl shadow-xs flex flex-col justify-between">
               <div>
                 <p class="text-xs font-bold text-indigo-100 uppercase">Siap Cetak Piagam F4</p>
-                <p class="text-sm font-semibold mt-1">Desain Modern Colorful Baru</p>
+                <p class="text-sm font-semibold mt-1">Desain Modern Colorful + Nomor Piagam</p>
               </div>
               <button onclick="switchAdminTab('cetak')" class="mt-3 w-full py-2 bg-white text-indigo-900 hover:bg-indigo-50 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
                 <i data-lucide="palette" class="w-3.5 h-3.5"></i> Buka Editor & Cetak Piagam
@@ -425,10 +425,10 @@
         <div id="admin-panel-cetak" class="hidden space-y-6">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
-            <!-- Kolom Kiri: Panel Kustomisasi Teks, Kop, Logo & Pilihan Cetak -->
+            <!-- Kolom Kiri: Panel Kustomisasi Teks, Kop, Nomor Piagam, Logo & Pilihan Cetak -->
             <div class="lg:col-span-4 space-y-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs max-h-[85vh] overflow-y-auto">
               <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2.5 flex items-center gap-2">
-                <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i> Editor Desain & Kop Piagam
+                <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i> Editor Desain, Kop & Nomor Piagam
               </h3>
 
               <!-- Pilih Mode Piagam & Orientasi -->
@@ -467,7 +467,7 @@
                 </div>
               </div>
 
-              <!-- Pengaturan Kop Piagam (FITUR BARU) -->
+              <!-- Pengaturan Kop Piagam -->
               <div class="space-y-2.5 text-xs p-3 bg-amber-50/60 rounded-xl border border-amber-200/70">
                 <p class="font-bold text-amber-900 text-[11px] uppercase flex items-center gap-1">
                   <i data-lucide="type" class="w-3.5 h-3.5"></i> Pengaturan Kalimat Kop Piagam
@@ -483,6 +483,24 @@
                 <div>
                   <label class="block font-semibold text-slate-700 mb-1">Baris Bawah Kop (Alamat / Website / NPSN)</label>
                   <input type="text" id="cfg-kop-bawah" oninput="updatePreview()" placeholder="Jl. Pendidikan No. 1 • Email: info@sekolah.sch.id" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+                </div>
+              </div>
+
+              <!-- Pengaturan Nomor Piagam (INPUT MANUAL ADMIN) -->
+              <div class="space-y-2 text-xs p-3 bg-emerald-50/70 rounded-xl border border-emerald-200/80">
+                <div class="flex items-center justify-between">
+                  <p class="font-bold text-emerald-900 text-[11px] uppercase flex items-center gap-1">
+                    <i data-lucide="hash" class="w-3.5 h-3.5"></i> Nomor Piagam / Sertifikat
+                  </p>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-emerald-800">
+                    <input type="checkbox" id="cfg-nomor-aktif" checked onchange="updatePreview()" class="rounded text-emerald-600 focus:ring-emerald-500" />
+                    <span>Tampilkan</span>
+                  </label>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Teks Nomor Piagam (Sesuai Input Anda)</label>
+                  <input type="text" id="cfg-nomor-teks" oninput="updatePreview()" placeholder="Contoh: Nomor: 421.3 / 105 / SMPN1 / XII / 2026" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-medium" />
+                  <p class="text-[10px] text-slate-500 mt-1">Teks di atas akan ditampilkan apa adanya di bawah judul piagam.</p>
                 </div>
               </div>
 
@@ -588,6 +606,8 @@
         kop_atas: 'PEMERINTAH KABUPATEN / KOTA • DINAS PENDIDIKAN',
         school_name: 'SMP NEGERI 1 NUSANTARA',
         kop_bawah: 'Jl. Raya Pendidikan No. 45 • Laman: www.smpn1nusantara.sch.id',
+        nomor_aktif: true,
+        nomor_teks: 'Nomor: 421.3 / 105 / SMPN1 / XII / 2026',
         judul_umum: 'PIAGAM PENGHARGAAN JUARA UMUM',
         judul_kelas: 'PIAGAM PENGHARGAAN PRESTASI KELAS',
         kalimat_pembuka: 'Diberikan dengan bangga kepada:',
@@ -636,38 +656,22 @@
       }
     }
 
-    // Mengemas/membongkar kop_atas & kop_bawah di dalam kolom school_name atau JSON lokal agar kompatibel dengan tabel SQL awal
-    function unpackKopSettings(dbRow) {
+    function unpackSettings(dbRow) {
       const merged = { ...appState.settings, ...dbRow };
       if (dbRow && dbRow.school_name && dbRow.school_name.includes('|||')) {
         const parts = dbRow.school_name.split('|||');
         merged.kop_atas = parts[0] || '';
         merged.school_name = parts[1] || '';
         merged.kop_bawah = parts[2] || '';
+        if (parts[3] !== undefined) merged.nomor_aktif = parts[3] === '1';
+        if (parts[4] !== undefined) merged.nomor_teks = parts[4];
       }
       return merged;
     }
 
     async function loadAllDataFromSupabase(notify = false) {
       if (!isSupabaseConfigured) {
-        if (appState.classes.length === 0) {
-          appState.classes = [
-            { id: '7.1', jenjang: 7, nama_kelas: '7.1', status_input: true, wali_nama: 'Ni Luh Putu Ariani, S.Pd.', wali_nip: '19890101 201503 2 002' },
-            { id: '7.2', jenjang: 7, nama_kelas: '7.2', status_input: false, wali_nama: '', wali_nip: '' },
-            { id: '8.1', jenjang: 8, nama_kelas: '8.1', status_input: true, wali_nama: 'I Made Bagus, S.Pd.', wali_nip: '19850312 201001 1 005' },
-            { id: '9.1', jenjang: 9, nama_kelas: '9.1', status_input: true, wali_nama: 'Drs. I Gusti Ngurah Alit', wali_nip: '19780617 200501 1 009' }
-          ];
-          appState.students = [
-            { class_id: '7.1', nama_kelas: '7.1', jenjang: 7, peringkat_kelas: 1, nama_siswa: 'I PUTU GEDE ARYA PRATAMA', total_nilai: 94.85 },
-            { class_id: '7.1', nama_kelas: '7.1', jenjang: 7, peringkat_kelas: 2, nama_siswa: 'NI KOMANG AYU LESTARI', total_nilai: 93.40 },
-            { class_id: '7.1', nama_kelas: '7.1', jenjang: 7, peringkat_kelas: 3, nama_siswa: 'MADE BAGUS WIJAYA KUSUMA', total_nilai: 92.15 },
-            { class_id: '8.1', nama_kelas: '8.1', jenjang: 8, peringkat_kelas: 1, nama_siswa: 'NI PUTU AURELIA KINANTI', total_nilai: 96.10 },
-            { class_id: '8.1', nama_kelas: '8.1', jenjang: 8, peringkat_kelas: 2, nama_siswa: 'I GEDE NARENDRA PUTRA', total_nilai: 94.90 },
-            { class_id: '9.1', nama_kelas: '9.1', jenjang: 9, peringkat_kelas: 1, nama_siswa: 'I GEDE MAHENDRA KUSUMA', total_nilai: 96.45 }
-          ];
-        }
         refreshAllUI();
-        if (notify) showToast('Data demo lokal dimuat.');
         return;
       }
 
@@ -685,7 +689,7 @@
         appState.classes = resClasses.data || [];
         appState.students = resStudents.data || [];
         if (resSettings.data) {
-          appState.settings = unpackKopSettings(resSettings.data);
+          appState.settings = unpackSettings(resSettings.data);
         }
 
         refreshAllUI();
@@ -700,10 +704,6 @@
 
     function refreshAllUI() {
       document.getElementById('login-school-title').textContent = appState.settings.school_name || 'E-Piagam F4';
-      const logoBox = document.getElementById('login-logo-container');
-  if (logoBox && appState.settings.logo_kanan) {
-    logoBox.innerHTML = `<img src="${appState.settings.logo_kanan}" alt="Logo Sekolah" class="w-full h-full object-contain drop-shadow-sm" />`;
-  }
       populateLoginClassDropdown();
       if (appState.currentUser?.role === 'admin') {
         renderAdminDashboard();
@@ -861,16 +861,6 @@
       rowsToInsert.sort((a, b) => b.total_nilai - a.total_nilai);
       rowsToInsert.forEach((r, idx) => r.peringkat_kelas = idx + 1);
 
-      if (!isSupabaseConfigured) {
-        appState.students = appState.students.filter(s => s.class_id !== classId).concat(rowsToInsert);
-        clsObj.status_input = true;
-        clsObj.wali_nama = nama;
-        clsObj.wali_nip = nip;
-        showToast('Data tersimpan (Mode Demo Lokal).');
-        openWaliDashboard();
-        return;
-      }
-
       try {
         setLoading(true, 'Mengirim data ke Supabase...');
         await supabaseClient.from('students_top10').delete().eq('class_id', classId);
@@ -1001,12 +991,6 @@
 
     async function unlockClassInput(classId) {
       if (!confirm(`Buka kunci input untuk kelas ${classId} agar wali kelas dapat mengedit nilainya kembali?`)) return;
-      if (!isSupabaseConfigured) {
-        const c = appState.classes.find(x => x.id === classId);
-        if (c) c.status_input = false;
-        renderAdminDashboard();
-        return showToast(`Kunci kelas ${classId} dibuka.`);
-      }
       try {
         setLoading(true, 'Membuka kunci kelas...');
         const { error } = await supabaseClient.from('classes').update({ status_input: false }).eq('id', classId);
@@ -1053,13 +1037,6 @@
 
       const newObj = { id, jenjang, nama_kelas, status_input: false, wali_nama: '', wali_nip: '' };
 
-      if (!isSupabaseConfigured) {
-        appState.classes.push(newObj);
-        document.getElementById('new-class-name').value = '';
-        renderAdminDashboard();
-        return showToast(`Kelas ${nama_kelas} ditambahkan.`);
-      }
-
       try {
         setLoading(true, 'Menyimpan kelas...');
         const { error } = await supabaseClient.from('classes').insert([newObj]);
@@ -1090,12 +1067,6 @@
 
       if (toAdd.length === 0) return showToast('Semua kelas pada rentang tersebut sudah ada.', 'error');
 
-      if (!isSupabaseConfigured) {
-        appState.classes.push(...toAdd);
-        renderAdminDashboard();
-        return showToast(`${toAdd.length} kelas berhasil dibuat!`);
-      }
-
       try {
         setLoading(true, 'Membuat kelas massal...');
         const { error } = await supabaseClient.from('classes').insert(toAdd);
@@ -1111,12 +1082,6 @@
 
     async function deleteClass(classId) {
       if (!confirm(`Hapus kelas ${classId}? Seluruh data nilai siswa di kelas ini juga akan terhapus.`)) return;
-      if (!isSupabaseConfigured) {
-        appState.classes = appState.classes.filter(c => c.id !== classId);
-        appState.students = appState.students.filter(s => s.class_id !== classId);
-        renderAdminDashboard();
-        return showToast(`Kelas ${classId} dihapus.`);
-      }
       try {
         setLoading(true, 'Menghapus kelas...');
         const { error } = await supabaseClient.from('classes').delete().eq('id', classId);
@@ -1131,7 +1096,7 @@
     }
 
     // ==========================================
-    // EDITOR PIAGAM & GENERATOR CETAK F4 MODERN COLORFUL
+    // EDITOR PIAGAM, NOMOR PIAGAM & CETAK F4
     // ==========================================
     function populatePrintCategoryDropdown() {
       const sel = document.getElementById('print-category-select');
@@ -1153,6 +1118,8 @@
       document.getElementById('cfg-kop-atas').value = s.kop_atas || '';
       document.getElementById('cfg-school-name').value = s.school_name || '';
       document.getElementById('cfg-kop-bawah').value = s.kop_bawah || '';
+      document.getElementById('cfg-nomor-aktif').checked = s.nomor_aktif !== false;
+      document.getElementById('cfg-nomor-teks').value = s.nomor_teks || '';
       document.getElementById('cfg-judul-umum').value = s.judul_umum || '';
       document.getElementById('cfg-judul-kelas').value = s.judul_kelas || '';
       document.getElementById('cfg-kalimat-pembuka').value = s.kalimat_pembuka || '';
@@ -1167,6 +1134,8 @@
       appState.settings.kop_atas = document.getElementById('cfg-kop-atas').value;
       appState.settings.school_name = document.getElementById('cfg-school-name').value;
       appState.settings.kop_bawah = document.getElementById('cfg-kop-bawah').value;
+      appState.settings.nomor_aktif = document.getElementById('cfg-nomor-aktif').checked;
+      appState.settings.nomor_teks = document.getElementById('cfg-nomor-teks').value;
       appState.settings.judul_umum = document.getElementById('cfg-judul-umum').value;
       appState.settings.judul_kelas = document.getElementById('cfg-judul-kelas').value;
       appState.settings.kalimat_pembuka = document.getElementById('cfg-kalimat-pembuka').value;
@@ -1196,13 +1165,16 @@
 
     async function saveCertificateSettings() {
       readSettingsFromForm();
-      if (!isSupabaseConfigured) {
-        return showToast('Pengaturan disimpan di sesi lokal.');
-      }
       try {
-        setLoading(true, 'Menyimpan desain & kop piagam...');
-        // Gabungkan kop_atas, school_name, kop_bawah agar tersimpan rapi tanpa ubah skema tabel
-        const packedSchoolName = `${appState.settings.kop_atas}|||${appState.settings.school_name}|||${appState.settings.kop_bawah}`;
+        setLoading(true, 'Menyimpan desain, kop & nomor piagam...');
+        const packedSchoolName = [
+          appState.settings.kop_atas,
+          appState.settings.school_name,
+          appState.settings.kop_bawah,
+          appState.settings.nomor_aktif ? '1' : '0',
+          appState.settings.nomor_teks
+        ].join('|||');
+
         const { error } = await supabaseClient.from('certificate_settings').upsert({
           id: 1,
           school_name: packedSchoolName,
@@ -1218,7 +1190,7 @@
           logo_kanan: appState.settings.logo_kanan
         });
         if (error) throw error;
-        showToast('Pengaturan teks, kop & logo berhasil disimpan ke Cloud!');
+        showToast('Pengaturan teks, kop, nomor piagam & logo berhasil disimpan!');
       } catch (err) {
         showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
       } finally {
@@ -1288,7 +1260,7 @@
     }
 
     // =========================================================================
-    // TEMPLATE PIAGAM F4 MODERN COLORFUL (2 DESAIN BERBEDA YANG SEGAR & CERAH)
+    // TEMPLATE PIAGAM F4 MODERN COLORFUL + POSISI NOMOR PIAGAM ELEGAN
     // =========================================================================
     function renderSingleCertificateHTML(cert) {
       const s = appState.settings;
@@ -1314,25 +1286,27 @@
         .replace(/\{kelas\}/gi, `<span class="font-extrabold">${cert.nama_kelas}</span>`);
 
       if (isUmum) {
-        // =====================================================================
-        // DESAIN 1: JUARA UMUM — MODERN ROYAL INDIGO, MAGENTA & GOLD GRADIENT
-        // =====================================================================
+        // Badge Nomor Piagam Elegan untuk Juara Umum
+        const nomorUmumHTML = (s.nomor_aktif && s.nomor_teks && s.nomor_teks.trim() !== '')
+          ? `<div class="mt-1.5 inline-block px-4 py-0.5 rounded-full border border-amber-400/70 bg-amber-50/80 font-montserrat text-[11px] font-bold tracking-[0.14em] text-indigo-950">
+               ${s.nomor_teks}
+             </div>`
+          : '';
+
         return `
           <div class="${sizeClass} p-7 flex flex-col justify-between bg-gradient-to-br from-[#eef2ff] via-[#ffffff] to-[#fdf4ff] text-slate-900 select-none relative">
             ${watermarkHTML}
 
-            <!-- Dekorasi Sudut Geometris Colorful -->
             <div class="absolute top-0 left-0 w-72 h-72 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 opacity-90" style="clip-path: polygon(0 0, 100% 0, 0 42%);"></div>
             <div class="absolute top-0 left-0 w-80 h-80 bg-gradient-to-r from-amber-400 to-orange-500 opacity-85" style="clip-path: polygon(0 42%, 100% 0, 0 48%);"></div>
 
             <div class="absolute bottom-0 right-0 w-80 h-80 bg-gradient-to-tl from-indigo-700 via-purple-600 to-pink-500 opacity-90" style="clip-path: polygon(100% 100%, 0 100%, 100% 52%);"></div>
             <div class="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-l from-amber-400 to-yellow-500 opacity-85" style="clip-path: polygon(100% 52%, 0 100%, 100% 46%);"></div>
 
-            <!-- Bingkai Dalam Kaca Cerah -->
-            <div class="relative z-10 h-full w-full rounded-3xl border-[3px] border-amber-400/80 bg-white/92 backdrop-blur-xs shadow-xl px-10 py-7 flex flex-col justify-between">
+            <div class="relative z-10 h-full w-full rounded-3xl border-[3px] border-amber-400/80 bg-white/92 backdrop-blur-xs shadow-xl px-10 py-6 flex flex-col justify-between">
               
-              <!-- KOP PIAGAM (DAPAT DIEDIT LENGKAP) -->
-              <div class="flex items-center justify-between gap-4 border-b-2 border-indigo-100 pb-4">
+              <!-- KOP PIAGAM -->
+              <div class="flex items-center justify-between gap-4 border-b-2 border-indigo-100 pb-3.5">
                 ${logoKiriHTML}
                 <div class="text-center flex-1 px-2">
                   ${s.kop_atas ? `<p class="font-montserrat text-[11px] font-bold tracking-[0.18em] text-indigo-700 uppercase">${s.kop_atas}</p>` : ''}
@@ -1343,23 +1317,26 @@
               </div>
 
               <!-- KONTEN UTAMA JUARA UMUM -->
-              <div class="text-center my-auto py-3 space-y-2.5">
-                <div class="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-slate-950 font-montserrat text-xs font-extrabold tracking-[0.18em] uppercase shadow-sm">
+              <div class="text-center my-auto py-2 space-y-2">
+                <div class="inline-flex items-center gap-2 px-5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-slate-950 font-montserrat text-[11px] font-extrabold tracking-[0.18em] uppercase shadow-sm">
                   <span>★</span> <span>Penghargaan Tertinggi Akademik</span> <span>★</span>
                 </div>
 
-                <h1 class="font-cinzel text-3xl md:text-4xl font-extrabold text-indigo-950 tracking-wider uppercase pt-1">
-                  ${s.judul_umum}
-                </h1>
+                <div>
+                  <h1 class="font-cinzel text-3xl md:text-4xl font-extrabold text-indigo-950 tracking-wider uppercase pt-1">
+                    ${s.judul_umum}
+                  </h1>
+                  ${nomorUmumHTML}
+                </div>
 
-                <p class="font-playfair italic text-base text-slate-600">${s.kalimat_pembuka}</p>
+                <p class="font-playfair italic text-base text-slate-600 pt-1">${s.kalimat_pembuka}</p>
                 
-                <div class="py-1.5">
+                <div class="py-1">
                   <h3 class="font-playfair text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-900 via-violet-800 to-fuchsia-800 px-4">
                     ${cert.nama_siswa}
                   </h3>
-                  <div class="w-72 h-1 mx-auto mt-2 rounded-full bg-gradient-to-r from-indigo-500 via-amber-400 to-fuchsia-500"></div>
-                  <div class="mt-2.5 inline-flex items-center gap-3 px-4 py-1 rounded-lg bg-indigo-50 border border-indigo-100 font-montserrat text-xs font-bold text-indigo-900 uppercase tracking-wider">
+                  <div class="w-72 h-1 mx-auto mt-1.5 rounded-full bg-gradient-to-r from-indigo-500 via-amber-400 to-fuchsia-500"></div>
+                  <div class="mt-2 inline-flex items-center gap-3 px-4 py-1 rounded-lg bg-indigo-50 border border-indigo-100 font-montserrat text-xs font-bold text-indigo-900 uppercase tracking-wider">
                     <span>Kelas ${cert.nama_kelas}</span>
                     <span class="text-amber-500">•</span>
                     <span>Nilai Akhir: ${Number(cert.total_nilai).toFixed(2)}</span>
@@ -1372,8 +1349,7 @@
               </div>
 
               <!-- FOOTER LENCANA & TANDA TANGAN -->
-              <div class="flex justify-between items-end pt-2">
-                <!-- Medali Peringkat Colorful -->
+              <div class="flex justify-between items-end pt-1">
                 <div class="flex items-center gap-3 bg-gradient-to-r from-indigo-900 via-violet-900 to-purple-900 text-white px-5 py-3 rounded-2xl shadow-md border border-amber-400/50">
                   <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 flex flex-col items-center justify-center shadow-inner">
                     <span class="text-[8px] font-extrabold uppercase leading-none">Rank</span>
@@ -1398,26 +1374,27 @@
           </div>
         `;
       } else {
-        // =====================================================================
-        // DESAIN 2: JUARA 3 BESAR KELAS — VIBRANT EMERALD, CYAN & CORAL MODERN
-        // =====================================================================
+        // Badge Nomor Piagam Elegan untuk Juara Kelas
+        const nomorKelasHTML = (s.nomor_aktif && s.nomor_teks && s.nomor_teks.trim() !== '')
+          ? `<div class="mt-1.5 inline-block px-4 py-0.5 rounded-full border border-teal-300/80 bg-teal-50/80 font-montserrat text-[11px] font-bold tracking-[0.12em] text-teal-900">
+               ${s.nomor_teks}
+             </div>`
+          : '';
+
         return `
           <div class="${sizeClass} p-7 flex flex-col justify-between bg-gradient-to-tr from-[#ecfdf5] via-[#f0f9ff] to-[#fffbeb] text-slate-800 select-none relative">
             ${watermarkHTML}
 
-            <!-- Aksen Pita Modern Warna-Warni -->
             <div class="absolute top-0 left-0 w-full h-3.5 bg-gradient-to-r from-emerald-500 via-cyan-500 to-amber-400"></div>
             <div class="absolute bottom-0 left-0 w-full h-3.5 bg-gradient-to-r from-amber-400 via-teal-500 to-emerald-600"></div>
             
-            <!-- Lingkaran Dekoratif Modern Halus -->
             <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-gradient-to-br from-cyan-400/25 to-emerald-400/25 pointer-events-none"></div>
             <div class="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-gradient-to-tr from-amber-400/25 to-rose-400/20 pointer-events-none"></div>
 
-            <!-- Kartu Utama -->
-            <div class="relative z-10 bg-white/95 rounded-3xl border border-teal-200/80 shadow-lg h-full w-full px-10 py-7 flex flex-col justify-between">
+            <div class="relative z-10 bg-white/95 rounded-3xl border border-teal-200/80 shadow-lg h-full w-full px-10 py-6 flex flex-col justify-between">
               
-              <!-- KOP PIAGAM (DAPAT DIEDIT LENGKAP) -->
-              <div class="flex items-center justify-between gap-4 border-b-2 border-teal-100 pb-4">
+              <!-- KOP PIAGAM -->
+              <div class="flex items-center justify-between gap-4 border-b-2 border-teal-100 pb-3.5">
                 ${logoKiriHTML}
                 <div class="text-center flex-1 px-2">
                   ${s.kop_atas ? `<p class="font-montserrat text-[11px] font-bold tracking-[0.16em] text-teal-700 uppercase">${s.kop_atas}</p>` : ''}
@@ -1428,31 +1405,34 @@
               </div>
 
               <!-- KONTEN UTAMA JUARA KELAS -->
-              <div class="my-auto py-3 space-y-2.5 text-center">
-                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-cyan-600 text-white font-montserrat text-xs font-bold tracking-widest uppercase shadow-xs">
+              <div class="my-auto py-2 space-y-2 text-center">
+                <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-emerald-600 to-cyan-600 text-white font-montserrat text-[11px] font-bold tracking-widest uppercase shadow-xs">
                   <span>Peringkat ${cert.peringkat}</span>
                   <span>•</span>
                   <span>Kelas ${cert.nama_kelas}</span>
                 </div>
 
-                <h1 class="font-montserrat text-3xl font-black text-slate-900 tracking-tight uppercase pt-1">
-                  ${s.judul_kelas}
-                </h1>
+                <div>
+                  <h1 class="font-montserrat text-3xl font-black text-slate-900 tracking-tight uppercase pt-1">
+                    ${s.judul_kelas}
+                  </h1>
+                  ${nomorKelasHTML}
+                </div>
 
-                <p class="text-sm text-slate-500 font-medium">${s.kalimat_pembuka}</p>
+                <p class="text-sm text-slate-500 font-medium pt-1">${s.kalimat_pembuka}</p>
 
-                <div class="py-1.5">
+                <div class="py-1">
                   <h3 class="font-montserrat text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-700 via-teal-600 to-cyan-700 tracking-wide">
                     ${cert.nama_siswa}
                   </h3>
-                  <div class="w-60 h-1.5 bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-400 mx-auto mt-2 rounded-full"></div>
+                  <div class="w-60 h-1.5 bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-400 mx-auto mt-1.5 rounded-full"></div>
                 </div>
 
                 <p class="font-montserrat text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
                   ${kalimatIsi}
                 </p>
 
-                <div class="pt-1">
+                <div class="pt-0.5">
                   <span class="inline-block px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 font-montserrat text-xs font-bold text-amber-800">
                     Nilai Rata-rata / Akhir: ${Number(cert.total_nilai).toFixed(2)}
                   </span>
@@ -1460,7 +1440,7 @@
               </div>
 
               <!-- FOOTER LENCANA & TANDA TANGAN -->
-              <div class="flex justify-between items-end pt-2">
+              <div class="flex justify-between items-end pt-1">
                 <div class="px-5 py-3 rounded-2xl bg-gradient-to-r from-teal-700 to-emerald-700 text-white font-montserrat shadow-sm">
                   <p class="text-[10px] text-amber-300 uppercase font-bold tracking-wider">Kategori Prestasi</p>
                   <p class="text-xs font-extrabold mt-0.5">3 Besar Terbaik Kelas ${cert.nama_kelas}</p>
