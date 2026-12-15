@@ -699,6 +699,10 @@
 
     function refreshAllUI() {
       document.getElementById('login-school-title').textContent = appState.settings.school_name || 'E-Piagam F4';
+      const logoBox = document.getElementById('login-logo-container');
+  if (logoBox && appState.settings.logo_kanan) {
+    logoBox.innerHTML = `<img src="${appState.settings.logo_kanan}" alt="Logo Sekolah" class="w-full h-full object-contain drop-shadow-sm" />`;
+  }
       populateLoginClassDropdown();
       if (appState.currentUser?.role === 'admin') {
         renderAdminDashboard();
