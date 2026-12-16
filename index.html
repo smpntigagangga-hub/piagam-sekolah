@@ -45,6 +45,23 @@
       background: #ffffff;
     }
 
+    /* Halaman Dokumen Rekap F4 (Mengikuti tinggi konten saat cetak agar tidak terpotong) */
+    .f4-doc-portrait {
+      width: 215mm;
+      min-height: 330mm;
+      box-sizing: border-box;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .f4-doc-landscape {
+      width: 330mm;
+      min-height: 215mm;
+      box-sizing: border-box;
+      position: relative;
+      background: #ffffff;
+    }
+
     .preview-scale-wrapper {
       transform-origin: top center;
     }
@@ -79,6 +96,10 @@
       .print-page-break:last-child {
         page-break-after: auto;
         break-after: auto;
+      }
+      .avoid-break {
+        page-break-inside: avoid;
+        break-inside: avoid;
       }
     }
   </style>
@@ -252,7 +273,7 @@
             </div>
             <div>
               <h1 class="font-bold text-sm leading-tight">Panel Admin E-Piagam F4</h1>
-              <p class="text-[11px] text-slate-400">Manajemen Kelas, Rekap Juara & Cetak Modern</p>
+              <p class="text-[11px] text-slate-400">Manajemen Kelas, Rekap Juara, Cetak SK & Piagam Modern</p>
             </div>
           </div>
 
@@ -268,7 +289,10 @@
 
         <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto border-t border-slate-800">
           <button onclick="switchAdminTab('rekap')" id="admin-tab-rekap" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap flex items-center gap-1.5">
-            <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Rekap Juara Umum & Kelas
+            <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Rekap Juara & 10 Besar Kelas
+          </button>
+          <button onclick="switchAdminTab('rekap_f4')" id="admin-tab-rekap_f4" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Cetak SK / Rekap F4
           </button>
           <button onclick="switchAdminTab('kelas')" id="admin-tab-kelas" class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
             <i data-lucide="layers" class="w-3.5 h-3.5"></i> Pengaturan Kelas (<span id="count-kelas-badge">0</span>)
@@ -281,7 +305,9 @@
 
       <main class="max-w-7xl mx-auto w-full p-4 md:p-6 flex-1">
         
-        <!-- TAB 1: REKAP JUARA UMUM & MONITORING -->
+        <!-- ======================================================= -->
+        <!-- TAB 1: REKAP JUARA UMUM, MONITORING & 10 BESAR PER KELAS -->
+        <!-- ======================================================= -->
         <div id="admin-panel-rekap" class="space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
@@ -306,12 +332,17 @@
 
             <div class="bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white p-4 rounded-2xl shadow-xs flex flex-col justify-between">
               <div>
-                <p class="text-xs font-bold text-indigo-100 uppercase">Siap Cetak Piagam F4</p>
-                <p class="text-sm font-semibold mt-1">Kustom Font, Ukuran & Desain Modern</p>
+                <p class="text-xs font-bold text-indigo-100 uppercase">Dokumen & Piagam F4</p>
+                <p class="text-sm font-semibold mt-1">Cetak Lampiran SK & Piagam Otomatis</p>
               </div>
-              <button onclick="switchAdminTab('cetak')" class="mt-3 w-full py-2 bg-white text-indigo-900 hover:bg-indigo-50 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
-                <i data-lucide="palette" class="w-3.5 h-3.5"></i> Buka Editor & Cetak Piagam
-              </button>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <button onclick="switchAdminTab('rekap_f4')" class="py-2 bg-amber-400 text-slate-950 hover:bg-amber-300 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1 shadow-sm">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Cetak Rekap F4
+                </button>
+                <button onclick="switchAdminTab('cetak')" class="py-2 bg-white text-indigo-900 hover:bg-indigo-50 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1 shadow-sm">
+                  <i data-lucide="award" class="w-3.5 h-3.5"></i> Cetak Piagam
+                </button>
+              </div>
             </div>
           </div>
 
@@ -355,9 +386,111 @@
               <div id="admin-monitoring-list" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto"></div>
             </div>
           </div>
+
+          <!-- SECTION BARU: MELIHAT 10 BESAR SETIAP KELAS -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-indigo-50/50">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                  <i data-lucide="list-ordered" class="w-4 h-4 text-indigo-600"></i>
+                  <span>Daftar 10 Besar Peringkat Setiap Kelas</span>
+                </h3>
+                <p class="text-[11px] text-slate-500">Lihat rincian lengkap peringkat 1 sampai 10 yang disetor masing-masing wali kelas.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-slate-600">Filter Kelas:</label>
+                <select id="filter-top10-per-kelas" onchange="renderTop10PerKelasGrid()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold text-slate-700">
+                  <option value="ALL">Tampilkan Semua Kelas</option>
+                </select>
+              </div>
+            </div>
+            <div id="admin-top10-per-kelas-grid" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
         </div>
 
-        <!-- TAB 2: PENGATURAN JUMLAH & NAMA KELAS -->
+        <!-- ======================================================= -->
+        <!-- TAB BARU: CETAK REKAP JUARA UMUM 10 BESAR & 3 BESAR F4  -->
+        <!-- ======================================================= -->
+        <div id="admin-panel-rekap_f4" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Panel Pengaturan Dokumen Rekap F4 -->
+            <div class="lg:col-span-4 space-y-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2.5 flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-indigo-600"></i> Pengaturan Cetak Rekap Resmi F4
+              </h3>
+
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">1. Jenis Dokumen Rekap yang Dicetak</label>
+                  <select id="rekap-f4-type" onchange="renderRekapF4Preview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800">
+                    <option value="BOTH">📑 Lengkap: 10 Besar Juara Umum + 3 Besar Tiap Kelas</option>
+                    <option value="UMUM_ONLY">🏆 Hanya 10 Besar Juara Umum</option>
+                    <option value="KELAS_ONLY">🎓 Hanya 3 Besar Setiap Kelas</option>
+                  </select>
+                </div>
+
+                <div id="rekap-f4-jenjang-wrapper">
+                  <label class="block font-bold text-slate-700 mb-1">2. Cakupan Juara Umum</label>
+                  <select id="rekap-f4-jenjang" onchange="renderRekapF4Preview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium">
+                    <option value="ALL">Lintas Jenjang (Semua Kelas 7, 8 & 9)</option>
+                    <option value="7">Khusus Jenjang Kelas 7</option>
+                    <option value="8">Khusus Jenjang Kelas 8</option>
+                    <option value="9">Khusus Jenjang Kelas 9</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">3. Orientasi Kertas F4 (215 × 330 mm)</label>
+                  <select id="rekap-f4-orientation" onchange="renderRekapF4Preview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-medium">
+                    <option value="portrait">Portrait / Tegak (215mm × 330mm) — Rekomendasi SK</option>
+                    <option value="landscape">Landscape / Mendatar (330mm × 215mm)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">4. Judul Dokumen Rekap</label>
+                  <input type="text" id="rekap-f4-title" oninput="renderRekapF4Preview()" value="DAFTAR PERINGKAT SISWA BERPRESTASI" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold" />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">5. Subjudul / Semester & Tahun Pelajaran</label>
+                  <input type="text" id="rekap-f4-subtitle" oninput="renderRekapF4Preview()" value="PENILAIAN AKHIR SEMESTER TAHUN PELAJARAN 2026/2027" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">6. Nomor Lampiran / SK (Opsional)</label>
+                  <input type="text" id="rekap-f4-nomor" oninput="renderRekapF4Preview()" value="Lampiran Keputusan Kepala Sekolah Nomor: 421.3 / 105 / 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+              </div>
+
+              <div class="pt-2">
+                <button type="button" onclick="printRekapF4Document()" class="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 text-xs transition flex items-center justify-center gap-2">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  <span>Cetak Dokumen Rekap Ukuran F4</span>
+                </button>
+                <p class="text-[11px] text-slate-500 mt-2 text-center">Kop sekolah, logo, tanggal & tanda tangan Kepala Sekolah otomatis mengikuti pengaturan pada tab Desain Piagam.</p>
+              </div>
+            </div>
+
+            <!-- Pratinjau Dokumen Rekap F4 -->
+            <div class="lg:col-span-8 space-y-3">
+              <div class="bg-white px-4 py-3 rounded-2xl border border-slate-200 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">Pratinjau Dokumen Rekap Resmi F4</span>
+                <span class="text-[11px] text-slate-500">Siap Cetak / Simpan sebagai PDF F4</span>
+              </div>
+
+              <div id="rekap-preview-outer" class="bg-slate-300/70 rounded-2xl p-4 overflow-x-auto flex justify-center items-start border border-slate-300 min-h-[520px]">
+                <div id="rekap-f4-preview-container" class="shadow-2xl bg-white"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: PENGATURAN JUMLAH & NAMA KELAS                   -->
+        <!-- ======================================================= -->
         <div id="admin-panel-kelas" class="hidden space-y-6">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
             <div class="md:col-span-5 space-y-4">
@@ -421,7 +554,9 @@
           </div>
         </div>
 
-        <!-- TAB 3: DESAIN & CETAK PIAGAM F4 -->
+        <!-- ======================================================= -->
+        <!-- TAB 3: DESAIN & CETAK PIAGAM F4                         -->
+        <!-- ======================================================= -->
         <div id="admin-panel-cetak" class="hidden space-y-6">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
@@ -1002,7 +1137,7 @@
     // LOGIKA DASHBOARD ADMIN
     // ==========================================
     function switchAdminTab(tab) {
-      ['rekap', 'kelas', 'cetak'].forEach(t => {
+      ['rekap', 'rekap_f4', 'kelas', 'cetak'].forEach(t => {
         document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`admin-tab-${t}`).className = t === tab
           ? 'px-4 py-2.5 text-xs font-semibold border-b-2 border-amber-400 text-amber-400 whitespace-nowrap flex items-center gap-1.5'
@@ -1012,6 +1147,8 @@
         populatePrintCategoryDropdown();
         fillSettingsForm();
         updatePreview();
+      } else if (tab === 'rekap_f4') {
+        renderRekapF4Preview();
       }
     }
 
@@ -1028,6 +1165,8 @@
 
       renderJuaraUmumTable();
       renderMonitoringList();
+      populateTop10ClassFilter();
+      renderTop10PerKelasGrid();
       renderClassesManagementGrid();
       lucide.createIcons();
     }
@@ -1061,6 +1200,82 @@
             <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded font-bold">${s.nama_kelas}</span></td>
             <td class="py-2.5 px-3 text-right font-bold text-slate-900">${Number(s.total_nilai).toFixed(2)}</td>
           </tr>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // FITUR BARU: MELIHAT 10 BESAR SETIAP KELAS
+    // ==========================================
+    function populateTop10ClassFilter() {
+      const sel = document.getElementById('filter-top10-per-kelas');
+      if (!sel) return;
+      const prevVal = sel.value || 'ALL';
+      sel.innerHTML = `<option value="ALL">Tampilkan Semua Kelas (${appState.classes.length} Kelas)</option>` +
+        appState.classes.map(c => `<option value="${c.id}">Kelas ${c.nama_kelas}</option>`).join('');
+      if ([...sel.options].some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    function renderTop10PerKelasGrid() {
+      const container = document.getElementById('admin-top10-per-kelas-grid');
+      if (!container) return;
+      const filterVal = document.getElementById('filter-top10-per-kelas').value;
+      const targetClasses = filterVal === 'ALL'
+        ? appState.classes
+        : appState.classes.filter(c => c.id === filterVal);
+
+      if (targetClasses.length === 0) {
+        container.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400">Belum ada kelas terdaftar.</div>`;
+        return;
+      }
+
+      container.innerHTML = targetClasses.map(c => {
+        const classStudents = appState.students
+          .filter(s => s.class_id === c.id)
+          .sort((a, b) => Number(a.peringkat_kelas) - Number(b.peringkat_kelas))
+          .slice(0, 10);
+
+        const rowsHTML = classStudents.length > 0
+          ? classStudents.map(st => {
+              const rank = Number(st.peringkat_kelas);
+              const badge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+              const rowHighlight = rank <= 3 ? 'bg-amber-50/60 font-semibold' : '';
+              return `
+                <tr class="border-b border-slate-100 last:border-0 ${rowHighlight}">
+                  <td class="py-1.5 px-2.5 text-center font-bold text-slate-600 w-10">${badge}</td>
+                  <td class="py-1.5 px-2 text-slate-800 truncate max-w-[160px]" title="${st.nama_siswa}">${st.nama_siswa}</td>
+                  <td class="py-1.5 px-2.5 text-right font-bold text-indigo-700 w-16">${Number(st.total_nilai).toFixed(2)}</td>
+                </tr>
+              `;
+            }).join('')
+          : `<tr><td colspan="3" class="py-6 text-center text-slate-400 italic">Wali kelas belum menginput nilai</td></tr>`;
+
+        return `
+          <div class="rounded-xl border border-slate-200 overflow-hidden bg-white flex flex-col">
+            <div class="px-3.5 py-2.5 bg-slate-800 text-white flex items-center justify-between">
+              <div>
+                <h4 class="font-bold text-xs">Kelas ${c.nama_kelas}</h4>
+                <p class="text-[10px] text-slate-300 truncate max-w-[180px]">Wali: ${c.wali_nama || '-'}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.status_input ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-slate-700 text-slate-300'}">
+                ${c.status_input ? 'Terkunci' : 'Belum Input'}
+              </span>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-[10px]">
+                    <th class="py-1.5 px-2.5 text-center">No</th>
+                    <th class="py-1.5 px-2">Nama Siswa</th>
+                    <th class="py-1.5 px-2.5 text-right">Nilai</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHTML}</tbody>
+              </table>
+            </div>
+          </div>
         `;
       }).join('');
     }
@@ -1207,6 +1422,198 @@
       } finally {
         setLoading(false);
       }
+    }
+
+    // ==========================================
+    // FITUR BARU: CETAK REKAP JUARA F4 RESMI
+    // ==========================================
+    function buildRekapF4HTML() {
+      const s = appState.settings;
+      const docType = document.getElementById('rekap-f4-type').value;
+      const jenjang = document.getElementById('rekap-f4-jenjang').value;
+      const orientation = document.getElementById('rekap-f4-orientation').value;
+      const docTitle = document.getElementById('rekap-f4-title').value;
+      const docSubtitle = document.getElementById('rekap-f4-subtitle').value;
+      const docNomor = document.getElementById('rekap-f4-nomor').value;
+
+      document.getElementById('rekap-f4-jenjang-wrapper').classList.toggle('hidden', docType === 'KELAS_ONLY');
+
+      const docClass = orientation === 'landscape' ? 'f4-doc-landscape' : 'f4-doc-portrait';
+
+      const logoKiriHTML = s.logo_kiri
+        ? `<img src="${s.logo_kiri}" class="h-16 w-16 object-contain" />`
+        : `<div class="h-14 w-14"></div>`;
+
+      const logoKananHTML = s.logo_kanan
+        ? `<img src="${s.logo_kanan}" class="h-16 w-16 object-contain" />`
+        : `<div class="h-14 w-14"></div>`;
+
+      const kopHTML = `
+        <div class="flex items-center justify-between gap-4 border-b-[3px] border-double border-slate-900 pb-3 mb-4">
+          ${logoKiriHTML}
+          <div class="text-center flex-1">
+            ${s.kop_atas ? `<p class="text-[11px] font-bold tracking-widest uppercase text-slate-700">${s.kop_atas}</p>` : ''}
+            <h2 class="text-lg font-black uppercase tracking-wide text-slate-900 mt-0.5">${s.school_name}</h2>
+            ${s.kop_bawah ? `<p class="text-[10px] text-slate-600 mt-0.5">${s.kop_bawah}</p>` : ''}
+          </div>
+          ${logoKananHTML}
+        </div>
+        <div class="text-center mb-5">
+          ${docNomor ? `<p class="text-[11px] font-semibold text-slate-700 mb-1">${docNomor}</p>` : ''}
+          <h1 class="text-base font-extrabold uppercase tracking-wide text-slate-900 underline underline-offset-4">${docTitle}</h1>
+          ${docSubtitle ? `<p class="text-xs font-bold uppercase text-slate-700 mt-1">${docSubtitle}</p>` : ''}
+        </div>
+      `;
+
+      // Tabel 10 Besar Juara Umum
+      let sectionUmumHTML = '';
+      if (docType === 'BOTH' || docType === 'UMUM_ONLY') {
+        const top10Umum = getRankedJuaraUmum(jenjang);
+        const labelJenjang = jenjang === 'ALL' ? 'LINTAS JENJANG (KELAS 7, 8 & 9)' : `KHUSUS JENJANG KELAS ${jenjang}`;
+        const rowsUmum = top10Umum.length > 0
+          ? top10Umum.map((st, idx) => `
+              <tr class="border-b border-slate-400">
+                <td class="py-1.5 px-2 border-r border-slate-400 text-center font-bold">${idx + 1}</td>
+                <td class="py-1.5 px-3 border-r border-slate-400 font-bold uppercase">${st.nama_siswa}</td>
+                <td class="py-1.5 px-2 border-r border-slate-400 text-center font-semibold">${st.nama_kelas}</td>
+                <td class="py-1.5 px-3 border-r border-slate-400 text-right font-bold">${Number(st.total_nilai).toFixed(2)}</td>
+                <td class="py-1.5 px-3 text-center font-semibold">Juara Umum ${idx + 1}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="5" class="py-4 text-center text-slate-500 italic">Belum ada data nilai siswa yang masuk.</td></tr>`;
+
+        sectionUmumHTML = `
+          <div class="mb-6 avoid-break">
+            <h3 class="text-xs font-extrabold uppercase text-slate-900 mb-2">
+              ${docType === 'BOTH' ? 'A. ' : ''}REKAPITULASI 10 BESAR JUARA UMUM ${labelJenjang}
+            </h3>
+            <table class="w-full border-collapse border border-slate-800 text-[11px] text-slate-900">
+              <thead>
+                <tr class="bg-slate-200 border-b border-slate-800 font-extrabold uppercase">
+                  <th class="py-2 px-2 border-r border-slate-800 text-center w-14">Peringkat</th>
+                  <th class="py-2 px-3 border-r border-slate-800 text-left">Nama Lengkap Siswa</th>
+                  <th class="py-2 px-2 border-r border-slate-800 text-center w-20">Kelas</th>
+                  <th class="py-2 px-3 border-r border-slate-800 text-right w-24">Jumlah Nilai</th>
+                  <th class="py-2 px-3 text-center w-36">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>${rowsUmum}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // Tabel 3 Besar Setiap Kelas
+      let sectionKelasHTML = '';
+      if (docType === 'BOTH' || docType === 'KELAS_ONLY') {
+        let rowsKelas = '';
+        if (appState.classes.length === 0) {
+          rowsKelas = `<tr><td colspan="5" class="py-4 text-center text-slate-500 italic">Belum ada kelas terdaftar.</td></tr>`;
+        } else {
+          appState.classes.forEach(c => {
+            const top3 = appState.students
+              .filter(st => st.class_id === c.id)
+              .sort((a, b) => Number(a.peringkat_kelas) - Number(b.peringkat_kelas))
+              .slice(0, 3);
+
+            if (top3.length === 0) {
+              rowsKelas += `
+                <tr class="border-b border-slate-400">
+                  <td class="py-1.5 px-2 border-r border-slate-400 text-center font-bold">${c.nama_kelas}</td>
+                  <td colspan="4" class="py-1.5 px-3 text-slate-400 italic">Data nilai kelas ${c.nama_kelas} belum disetor wali kelas</td>
+                </tr>
+              `;
+            } else {
+              top3.forEach((st, idx) => {
+                const kelasCell = idx === 0
+                  ? `<td rowspan="${top3.length}" class="py-1.5 px-2 border-r border-slate-400 text-center font-extrabold align-middle bg-slate-50">${c.nama_kelas}</td>`
+                  : '';
+                rowsKelas += `
+                  <tr class="border-b border-slate-400">
+                    ${kelasCell}
+                    <td class="py-1.5 px-2 border-r border-slate-400 text-center font-bold">Juara ${st.peringkat_kelas}</td>
+                    <td class="py-1.5 px-3 border-r border-slate-400 font-semibold uppercase">${st.nama_siswa}</td>
+                    <td class="py-1.5 px-3 border-r border-slate-400 text-right font-bold">${Number(st.total_nilai).toFixed(2)}</td>
+                    <td class="py-1.5 px-3 text-slate-600 text-[10px]">${c.wali_nama || '-'}</td>
+                  </tr>
+                `;
+              });
+            }
+          });
+        }
+
+        sectionKelasHTML = `
+          <div class="mb-6">
+            <h3 class="text-xs font-extrabold uppercase text-slate-900 mb-2">
+              ${docType === 'BOTH' ? 'B. ' : ''}REKAPITULASI 3 BESAR PERINGKAT SETIAP KELAS
+            </h3>
+            <table class="w-full border-collapse border border-slate-800 text-[11px] text-slate-900">
+              <thead>
+                <tr class="bg-slate-200 border-b border-slate-800 font-extrabold uppercase">
+                  <th class="py-2 px-2 border-r border-slate-800 text-center w-20">Kelas</th>
+                  <th class="py-2 px-2 border-r border-slate-800 text-center w-24">Peringkat</th>
+                  <th class="py-2 px-3 border-r border-slate-800 text-left">Nama Lengkap Siswa</th>
+                  <th class="py-2 px-3 border-r border-slate-800 text-right w-24">Jumlah Nilai</th>
+                  <th class="py-2 px-3 text-left w-44">Wali Kelas</th>
+                </tr>
+              </thead>
+              <tbody>${rowsKelas}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      const ttdHTML = `
+        <div class="flex justify-end mt-6 avoid-break">
+          <div class="w-72 text-xs text-slate-900">
+            <p>${s.kota_tanggal}</p>
+            <p class="font-bold">Kepala ${s.school_name},</p>
+            <div class="h-16"></div>
+            <p class="font-extrabold underline underline-offset-4">${s.kepsek_nama}</p>
+            <p class="text-[11px] mt-0.5">NIP. ${s.kepsek_nip}</p>
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="${docClass} px-12 py-10 text-slate-900 font-sans">
+          ${kopHTML}
+          ${sectionUmumHTML}
+          ${sectionKelasHTML}
+          ${ttdHTML}
+        </div>
+      `;
+    }
+
+    function renderRekapF4Preview() {
+      const container = document.getElementById('rekap-f4-preview-container');
+      if (!container) return;
+      container.innerHTML = buildRekapF4HTML();
+    }
+
+    function printRekapF4Document() {
+      const orientation = document.getElementById('rekap-f4-orientation').value;
+      const printArea = document.getElementById('print-area');
+
+      let dynamicPageStyle = document.getElementById('dynamic-f4-page-style');
+      if (!dynamicPageStyle) {
+        dynamicPageStyle = document.createElement('style');
+        dynamicPageStyle.id = 'dynamic-f4-page-style';
+        document.head.appendChild(dynamicPageStyle);
+      }
+      dynamicPageStyle.innerHTML = `
+        @media print {
+          @page {
+            size: ${orientation === 'landscape' ? '330mm 215mm' : '215mm 330mm'};
+            margin: 10mm 0;
+          }
+        }
+      `;
+
+      printArea.innerHTML = buildRekapF4HTML();
+      setTimeout(() => {
+        window.print();
+      }, 250);
     }
 
     // ==========================================
